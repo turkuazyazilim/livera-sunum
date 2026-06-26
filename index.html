@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Livera — Canlı Yayın Ticareti Platformu</title>
+<meta name="description" content="Yorumdan siparişe saniyeler içinde. Livera, canlı yayınlardaki her yorumu otomatik siparişe dönüştüren gerçek zamanlı mezat ve satış platformu." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+/* ============================================================
+   LIVERA — Sunum / "Live Wire" tasarım sistemi
+   ============================================================ */
+:root{
+  --ink:#07080F;
+  --ink-2:#0B0E1B;
+  --surface:rgba(255,255,255,.035);
+  --surface-2:rgba(255,255,255,.06);
+  --border:rgba(255,255,255,.10);
+  --border-strong:rgba(255,255,255,.18);
+  --text:#EEF1F8;
+  --muted:#9298AE;
+  --muted-2:#646B82;
+  --pink:#FF2D7E;
+  --violet:#A855F7;
+  --cyan:#22D3EE;
+  --amber:#FFC24B;
+  --green:#25D366;
+  --signal:linear-gradient(100deg,#FF2D7E 0%,#A855F7 48%,#22D3EE 100%);
+  --signal-soft:linear-gradient(100deg,rgba(255,45,126,.18),rgba(168,85,247,.18),rgba(34,211,238,.18));
+  --r:18px;
+  --maxw:1180px;
+  --ease:cubic-bezier(.16,.84,.32,1);
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Inter',system-ui,sans-serif;
+  background:var(--ink);
+  color:var(--text);
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+  line-height:1.5;
+}
+
+/* ---------- Scroll-snap deck ---------- */
+.deck{
+  height:100vh;
+  overflow-y:scroll;
+  scroll-snap-type:y mandatory;
+  scroll-behavior:smooth;
+  position:relative;
+}
+.deck::-webkit-scrollbar{width:0}
+
+.slide{
+  min-height:100vh;
+  scroll-snap-align:start;
+  scroll-snap-stop:always;
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:96px 40px 80px;
+  overflow:hidden;
+}
+.wrap{width:100%;max-width:var(--maxw);position:relative;z-index:2}
+
+/* ---------- Ambient background ---------- */
+.aurora{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.aurora::before,.aurora::after{
+  content:"";position:absolute;border-radius:50%;filter:blur(90px);opacity:.5;
+  animation:drift 22s var(--ease) infinite alternate;
+}
+.aurora::before{width:62vw;height:62vw;top:-22vw;left:-14vw;background:radial-gradient(circle,rgba(255,45,126,.55),transparent 62%)}
+.aurora::after{width:58vw;height:58vw;bottom:-24vw;right:-16vw;background:radial-gradient(circle,rgba(34,211,238,.45),transparent 62%);animation-delay:-7s}
+.aurora .blob3{position:absolute;width:46vw;height:46vw;top:30%;left:46%;border-radius:50%;filter:blur(100px);opacity:.32;background:radial-gradient(circle,rgba(168,85,247,.6),transparent 60%);animation:drift 26s var(--ease) -3s infinite alternate}
+@keyframes drift{to{transform:translate3d(8vw,6vh,0) scale(1.18)}}
+
+.grid-overlay{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5;
+  background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);
+  background-size:64px 64px;mask-image:radial-gradient(ellipse 90% 70% at 50% 40%,#000 30%,transparent 80%)}
+.noise{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.035;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* ---------- Chrome: progress, dots, counter, brand ---------- */
+.progress{position:fixed;top:0;left:0;height:3px;width:0;z-index:60;background:var(--signal);box-shadow:0 0 18px rgba(168,85,247,.7);transition:width .25s linear}
+.topbar{position:fixed;top:0;left:0;right:0;z-index:55;display:flex;align-items:center;justify-content:space-between;padding:22px 34px;pointer-events:none}
+.brand{display:flex;align-items:center;gap:11px;font-family:'Sora';font-weight:700;letter-spacing:-.02em;font-size:19px;pointer-events:auto}
+.brand .dot{width:11px;height:11px;border-radius:50%;background:var(--signal);box-shadow:0 0 0 0 rgba(255,45,126,.55);animation:pulse 2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,45,126,.5)}70%{box-shadow:0 0 0 12px rgba(255,45,126,0)}100%{box-shadow:0 0 0 0 rgba(255,45,126,0)}}
+.live-badge{display:flex;align-items:center;gap:7px;font-family:'JetBrains Mono';font-size:11px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase;pointer-events:auto}
+.live-badge .rec{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px rgba(37,211,102,.8);animation:blink 1.4s steps(2,jump-none) infinite}
+@keyframes blink{50%{opacity:.25}}
+
+.dots{position:fixed;right:26px;top:50%;transform:translateY(-50%);z-index:55;display:flex;flex-direction:column;gap:13px}
+.dots button{width:9px;height:9px;border-radius:50%;border:0;background:rgba(255,255,255,.22);cursor:pointer;padding:0;transition:all .35s var(--ease);position:relative}
+.dots button:hover{background:rgba(255,255,255,.5);transform:scale(1.25)}
+.dots button.active{background:var(--signal);height:26px;border-radius:6px}
+.dots button:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+
+.counter{position:fixed;left:34px;bottom:26px;z-index:55;font-family:'JetBrains Mono';font-size:12px;letter-spacing:.12em;color:var(--muted)}
+.counter b{color:var(--text);font-weight:700}
+.scrollhint{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:55;display:flex;flex-direction:column;align-items:center;gap:7px;color:var(--muted);font-family:'JetBrains Mono';font-size:10px;letter-spacing:.2em;text-transform:uppercase;transition:opacity .5s}
+.scrollhint .mouse{width:22px;height:34px;border:1.5px solid var(--border-strong);border-radius:12px;position:relative}
+.scrollhint .mouse::after{content:"";position:absolute;left:50%;top:7px;width:3px;height:7px;border-radius:2px;background:var(--text);transform:translateX(-50%);animation:wheel 1.6s infinite}
+@keyframes wheel{0%{opacity:0;transform:translate(-50%,0)}30%{opacity:1}100%{opacity:0;transform:translate(-50%,11px)}}
+
+/* ---------- Typography & helpers ---------- */
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-family:'JetBrains Mono';font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--muted);margin-bottom:24px}
+.eyebrow .num{color:transparent;background:var(--signal);-webkit-background-clip:text;background-clip:text;font-weight:700}
+.eyebrow .line{width:34px;height:1px;background:var(--border-strong)}
+h1,h2,h3{font-family:'Sora';font-weight:700;letter-spacing:-.025em;line-height:1.04}
+.h-hero{font-size:clamp(44px,7vw,98px);font-weight:800;letter-spacing:-.04em;line-height:.98}
+.h-section{font-size:clamp(34px,4.6vw,62px)}
+.lead{font-size:clamp(17px,1.5vw,21px);color:var(--muted);max-width:60ch;line-height:1.6}
+.grad{background:var(--signal);-webkit-background-clip:text;background-clip:text;color:transparent}
+.amber{color:var(--amber)}
+.mono{font-family:'JetBrains Mono'}
+
+/* ---------- Reveal animation ---------- */
+.reveal{opacity:0;transform:translateY(26px) scale(.988);transition:opacity .8s var(--ease),transform .8s var(--ease);transition-delay:var(--d,0s)}
+.in-view .reveal{opacity:1;transform:none}
+.reveal-x{opacity:0;transform:translateX(-30px);transition:opacity .8s var(--ease),transform .8s var(--ease);transition-delay:var(--d,0s)}
+.in-view .reveal-x{opacity:1;transform:none}
+
+/* ---------- Buttons / chips ---------- */
+.btn{display:inline-flex;align-items:center;gap:10px;padding:15px 26px;border-radius:50px;font-weight:600;font-size:15px;text-decoration:none;border:0;cursor:pointer;transition:transform .3s var(--ease),box-shadow .3s var(--ease)}
+.btn-primary{background:var(--signal);color:#0a0a0f;box-shadow:0 10px 40px -10px rgba(168,85,247,.7)}
+.btn-primary:hover{transform:translateY(-3px);box-shadow:0 18px 50px -10px rgba(255,45,126,.7)}
+.btn-ghost{background:var(--surface-2);color:var(--text);border:1px solid var(--border)}
+.btn-ghost:hover{border-color:var(--border-strong);background:rgba(255,255,255,.09)}
+.tag{display:inline-flex;align-items:center;gap:8px;padding:8px 15px;border-radius:50px;background:var(--surface);border:1px solid var(--border);font-size:13px;color:var(--muted)}
+
+/* ---------- HERO ---------- */
+#hero .wrap{display:grid;grid-template-columns:1.15fr .85fr;gap:54px;align-items:center}
+.hero-cta{display:flex;gap:14px;margin-top:38px;flex-wrap:wrap}
+.hero-meta{display:flex;gap:30px;margin-top:42px;flex-wrap:wrap}
+.hero-meta .m{display:flex;flex-direction:column;gap:3px}
+.hero-meta .m b{font-family:'Sora';font-size:25px;font-weight:700}
+.hero-meta .m span{font-size:12.5px;color:var(--muted)}
+
+/* Live stream stage (signature element) */
+.stage{position:relative;height:460px;border-radius:24px;border:1px solid var(--border);background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.01));overflow:hidden;backdrop-filter:blur(8px);box-shadow:0 40px 90px -40px rgba(0,0,0,.8)}
+.stage-top{display:flex;align-items:center;gap:9px;padding:14px 16px;border-bottom:1px solid var(--border);font-family:'JetBrains Mono';font-size:11px;letter-spacing:.12em;color:var(--muted)}
+.stage-top .rec{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px rgba(37,211,102,.8);animation:blink 1.4s steps(2) infinite}
+.stage-top .ch{margin-left:auto;display:flex;gap:6px}
+.stage-top .ch i{width:18px;height:18px;border-radius:5px;display:grid;place-items:center;font-style:normal;font-size:10px;background:var(--surface-2)}
+.feed{position:absolute;inset:48px 0 0;padding:14px 16px;display:flex;flex-direction:column;gap:9px}
+.row{display:flex;align-items:center;gap:10px;font-size:13.5px;opacity:0;transform:translateY(14px);animation:rowin .5s var(--ease) forwards}
+@keyframes rowin{to{opacity:1;transform:none}}
+.row .av{width:26px;height:26px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:11px;font-weight:700;color:#0a0a0f}
+.row .txt{color:var(--muted);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .txt b{color:var(--text);font-weight:600}
+.row .arrow{color:var(--violet);font-weight:700}
+.row .chip{font-family:'JetBrains Mono';font-size:11px;padding:4px 9px;border-radius:7px;background:var(--signal-soft);border:1px solid var(--border);color:var(--text);white-space:nowrap;display:flex;align-items:center;gap:5px}
+.row .chip b{color:var(--amber)}
+.feed::after{content:"";position:absolute;left:0;right:0;bottom:0;height:70px;background:linear-gradient(transparent,var(--ink-2))}
+
+/* ---------- Generic card grid ---------- */
+.cards{display:grid;gap:18px}
+.cards.c3{grid-template-columns:repeat(3,1fr)}
+.cards.c2{grid-template-columns:repeat(2,1fr)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:26px;transition:transform .4s var(--ease),border-color .4s var(--ease),background .4s var(--ease);position:relative;overflow:hidden}
+.card:hover{transform:translateY(-5px);border-color:var(--border-strong);background:var(--surface-2)}
+.card .ico{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;margin-bottom:18px;background:var(--signal-soft);border:1px solid var(--border);font-size:21px}
+.card h3{font-size:19px;margin-bottom:9px;letter-spacing:-.01em}
+.card p{font-size:14.5px;color:var(--muted);line-height:1.55}
+.card .edge{position:absolute;left:0;top:0;height:100%;width:3px;background:var(--signal);opacity:0;transition:opacity .4s}
+.card:hover .edge{opacity:1}
+
+/* ---------- Section header block ---------- */
+.shead{margin-bottom:46px;max-width:74ch}
+.shead h2{margin-bottom:18px}
+
+/* ---------- Problem slide ---------- */
+.prob-grid{display:grid;grid-template-columns:1.1fr 1fr;gap:50px;align-items:center}
+.prob-list{display:flex;flex-direction:column;gap:14px}
+.prob{display:flex;gap:16px;align-items:flex-start;padding:18px 20px;border-radius:14px;background:var(--surface);border:1px solid var(--border)}
+.prob .x{width:30px;height:30px;border-radius:9px;flex:none;display:grid;place-items:center;background:rgba(255,45,126,.13);color:var(--pink);font-weight:700;border:1px solid rgba(255,45,126,.25)}
+.prob p{font-size:15px}.prob p b{color:var(--text)}.prob p span{color:var(--muted);display:block;font-size:13.5px;margin-top:2px}
+.chaos{position:relative;height:420px;border-radius:20px;border:1px solid var(--border);background:var(--ink-2);overflow:hidden}
+.chaos .c-cmt{position:absolute;font-size:13px;color:var(--muted-2);font-family:'JetBrains Mono';white-space:nowrap;animation:floatup linear infinite}
+@keyframes floatup{from{transform:translateY(420px);opacity:0}10%{opacity:.8}90%{opacity:.8}to{transform:translateY(-40px);opacity:0}}
+.chaos .veil{position:absolute;inset:0;display:grid;place-items:center;text-align:center;background:radial-gradient(circle at center,rgba(7,8,15,.4),rgba(7,8,15,.92))}
+.chaos .veil b{font-family:'Sora';font-size:30px;display:block}
+.chaos .veil span{color:var(--muted);font-size:14px}
+
+/* ---------- Pipeline ---------- */
+.pipe{display:flex;align-items:stretch;gap:0;margin-top:20px;position:relative;flex-wrap:nowrap}
+.pnode{flex:1;text-align:center;position:relative;padding:0 10px}
+.pnode-inner{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px 16px;transition:all .5s var(--ease);opacity:.4;transform:scale(.96)}
+.in-view .pnode-inner{opacity:1;transform:none}
+.pnode-inner .pico{width:54px;height:54px;border-radius:14px;margin:0 auto 14px;display:grid;place-items:center;font-size:24px;background:var(--ink-2);border:1px solid var(--border);transition:all .5s}
+.pipe.lit .pnode-inner.on .pico{background:var(--signal);border-color:transparent;box-shadow:0 0 30px -4px rgba(168,85,247,.8);transform:scale(1.06)}
+.pnode-inner h3{font-size:16px;margin-bottom:5px}
+.pnode-inner p{font-size:12.5px;color:var(--muted);line-height:1.45}
+.pnode-inner .step{font-family:'JetBrains Mono';font-size:10px;letter-spacing:.16em;color:var(--muted-2);margin-bottom:12px}
+.pconn{position:absolute;top:50px;right:-12px;width:24px;height:2px;background:var(--border);z-index:3;overflow:hidden}
+.pconn::after{content:"";position:absolute;inset:0;background:var(--signal);transform:translateX(-100%);transition:transform .5s var(--ease)}
+.pipe.lit .pnode.flow .pconn::after{transform:none}
+.pnode:last-child .pconn{display:none}
+
+/* ---------- Pattern engine slide ---------- */
+.pat-grid{display:grid;grid-template-columns:1fr 1fr;gap:46px;align-items:center}
+.codebox{background:#06070D;border:1px solid var(--border);border-radius:16px;overflow:hidden;font-family:'JetBrains Mono';font-size:13.5px;box-shadow:0 30px 70px -30px rgba(0,0,0,.8)}
+.codebox .cb-top{display:flex;align-items:center;gap:7px;padding:12px 15px;border-bottom:1px solid var(--border);color:var(--muted);font-size:11px}
+.codebox .cb-top i{width:11px;height:11px;border-radius:50%;background:var(--muted-2);display:block}
+.codebox .cb-top i.r{background:#ff5f57}.codebox .cb-top i.y{background:#febc2e}.codebox .cb-top i.g{background:#28c840}
+.codebox pre{padding:20px;line-height:1.85;overflow-x:auto;color:#cfd6e8;white-space:pre}
+.cm{color:var(--muted-2)}.tk{color:var(--cyan)}.st{color:var(--amber)}.kw{color:var(--pink)}.fn{color:var(--violet)}.ok{color:var(--green)}
+.typed{border-right:2px solid var(--cyan);animation:caret 1s steps(1) infinite}
+@keyframes caret{50%{border-color:transparent}}
+.pat-points{display:flex;flex-direction:column;gap:16px}
+.pat-points .pp{display:flex;gap:13px;align-items:flex-start}
+.pat-points .pp .k{font-family:'JetBrains Mono';color:var(--cyan);font-weight:700;font-size:13px;background:var(--surface-2);padding:3px 9px;border-radius:7px;border:1px solid var(--border);white-space:nowrap;flex:none}
+.pat-points .pp p{font-size:14.5px;color:var(--muted)}.pat-points .pp p b{color:var(--text)}
+.example{background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.01));border:1px solid var(--border);border-radius:22px;overflow:hidden;box-shadow:0 40px 90px -40px rgba(0,0,0,.8);backdrop-filter:blur(8px)}
+.ex-top{display:flex;align-items:center;gap:9px;padding:16px 18px;border-bottom:1px solid var(--border);font-family:'JetBrains Mono';font-size:11px;letter-spacing:.1em;color:var(--muted)}
+.ex-rec{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px rgba(37,211,102,.8);animation:blink 1.4s steps(2) infinite}
+.ex-top{position:relative}
+.ex-arrowhead{margin:0 8px;color:var(--violet);font-weight:700}
+.ex-live{margin-left:auto;color:var(--green);font-size:10px;letter-spacing:.14em;display:inline-flex;align-items:center;gap:6px}
+.ex-live::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 8px rgba(37,211,102,.9);animation:blink 1.4s steps(2) infinite}
+.ex-body{padding:16px 18px;display:flex;flex-direction:column;gap:11px;min-height:300px;justify-content:flex-start;position:relative;overflow:hidden}
+.ex-body::after{content:"";position:absolute;left:0;right:0;bottom:0;height:46px;background:linear-gradient(transparent,var(--ink-2));pointer-events:none}
+.ex-row{display:flex;align-items:center;gap:11px;font-size:14px;min-height:36px;animation:exrowin .55s var(--ease) both}
+@keyframes exrowin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.ex-cmt{flex:1;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ex-cmt b{color:var(--text);font-weight:600}
+.ex-chip-pop{animation:chippop .5s var(--ease) both, chipgreen 1.5s ease forwards}
+@keyframes chippop{0%{opacity:0;transform:scale(.5)}60%{transform:scale(1.13)}100%{opacity:1;transform:scale(1)}}
+@keyframes chipgreen{0%,34%{background:rgba(37,211,102,.3);border-color:rgba(37,211,102,.65)}100%{background:var(--signal-soft);border-color:var(--border)}}
+
+/* ---------- Channels ---------- */
+.chan-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-top:10px}
+.chan{aspect-ratio:.92;border-radius:18px;border:1px solid var(--border);background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:all .45s var(--ease);position:relative;overflow:hidden}
+.chan:hover{transform:translateY(-6px);border-color:var(--border-strong)}
+.chan .glow{position:absolute;inset:0;opacity:0;transition:opacity .45s;mix-blend-mode:screen}
+.chan:hover .glow{opacity:.35}
+.chan .ci{width:62px;height:62px;border-radius:18px;display:grid;place-items:center;font-size:28px;color:#fff;font-weight:800}
+.chan b{font-family:'Sora';font-size:16px}
+.chan span{font-size:11.5px;color:var(--muted);font-family:'JetBrains Mono';letter-spacing:.06em}
+.chan-foot{display:flex;align-items:center;gap:14px;justify-content:center;margin-top:34px;color:var(--muted);font-size:14.5px;flex-wrap:wrap;text-align:center}
+.chan-foot .eng{padding:9px 18px;border-radius:50px;background:var(--signal-soft);border:1px solid var(--border);color:var(--text);font-family:'JetBrains Mono';font-size:13px}
+
+/* ---------- Dashboard mockup ---------- */
+.dash{display:grid;grid-template-columns:1.5fr 1fr;grid-template-rows:auto auto;gap:14px;height:480px}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px;position:relative;overflow:hidden;backdrop-filter:blur(6px)}
+.panel .ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.panel .ph h4{font-size:12.5px;font-family:'JetBrains Mono';letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.p-bids{grid-row:span 2;display:flex;flex-direction:column}
+.bidstream{flex:1;overflow:hidden;display:flex;flex-direction:column;gap:9px;position:relative;mask-image:linear-gradient(transparent,#000 12%,#000 92%,transparent)}
+.bidrow{display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:11px;background:var(--surface-2);border:1px solid var(--border);animation:bidin .55s var(--ease)}
+.bidrow.win{border-color:rgba(255,194,75,.4);background:rgba(255,194,75,.07);box-shadow:0 0 22px -8px rgba(255,194,75,.5)}
+@keyframes bidin{from{opacity:0;transform:translateX(-26px) scale(.96)}to{opacity:1;transform:none}}
+.bidrow .av{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:12px;font-weight:700;color:#0a0a0f}
+.bidrow .nm{flex:1;font-size:13.5px;font-weight:600}
+.bidrow .nm small{display:block;font-weight:400;color:var(--muted);font-size:11px;font-family:'JetBrains Mono'}
+.bidrow .qty{font-family:'Sora';font-weight:700;font-size:17px}
+.bidrow .badge{font-size:9px;font-family:'JetBrains Mono';padding:2px 6px;border-radius:5px;background:var(--ink-2);color:var(--muted);letter-spacing:.05em}
+.p-count{text-align:center;display:flex;flex-direction:column;justify-content:center;align-items:center}
+.timer{font-family:'Sora';font-weight:800;font-size:54px;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.timer.urgent{color:var(--pink);animation:throb .7s infinite}
+@keyframes throb{50%{opacity:.55}}
+.p-count .tl{font-family:'JetBrains Mono';font-size:11px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;margin-bottom:10px}
+.p-stats{display:flex;flex-direction:column;justify-content:center;gap:14px}
+.prog{height:9px;border-radius:6px;background:var(--ink-2);overflow:hidden;border:1px solid var(--border)}
+.prog i{display:block;height:100%;width:0;background:var(--signal);border-radius:6px;transition:width .6s var(--ease)}
+.statline{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--muted)}
+.statline b{font-family:'Sora';font-size:20px;color:var(--text)}
+.donut-wrap{display:flex;align-items:center;gap:16px}
+.donut{width:96px;height:96px;border-radius:50%;flex:none;position:relative;background:conic-gradient(var(--pink) 0 46%,var(--green) 46% 74%,var(--cyan) 74% 100%);transition:background .6s}
+.donut::after{content:"";position:absolute;inset:13px;border-radius:50%;background:var(--ink-2)}
+.donut b{position:absolute;inset:0;display:grid;place-items:center;font-family:'Sora';font-weight:700;font-size:14px;z-index:2}
+.legend{display:flex;flex-direction:column;gap:7px;font-size:12.5px}
+.legend span{display:flex;align-items:center;gap:8px;color:var(--muted)}
+.legend i{width:9px;height:9px;border-radius:3px;display:block}
+
+/* ---------- Campaign slide ---------- */
+.camp-grid{display:grid;grid-template-columns:1fr 1fr;gap:46px;align-items:center}
+.camp-list{display:grid;gap:14px}
+.camp{display:flex;gap:15px;align-items:flex-start;padding:18px 20px;border-radius:14px;background:var(--surface);border:1px solid var(--border);transition:all .4s var(--ease)}
+.camp:hover{border-color:var(--border-strong);transform:translateX(5px)}
+.camp .ci2{width:42px;height:42px;border-radius:11px;flex:none;display:grid;place-items:center;font-size:20px;background:var(--signal-soft);border:1px solid var(--border)}
+.camp b{font-size:15.5px;display:block;margin-bottom:3px}.camp p{font-size:13.5px;color:var(--muted)}
+
+/* ---------- Raffle / Çekiliş slide ---------- */
+.raffle-stage{position:relative;max-width:560px;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:22px}
+.reel{position:relative;width:100%;border-radius:24px;border:1px solid var(--border);background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.01));padding:38px 28px;text-align:center;overflow:hidden;box-shadow:0 40px 90px -40px rgba(0,0,0,.8);transition:border-color .5s var(--ease),box-shadow .5s var(--ease),background .5s var(--ease)}
+.reel::before{content:"";position:absolute;inset:0;background:var(--signal-soft);opacity:0;transition:opacity .5s}
+.reel.won{border-color:rgba(37,211,102,.5);box-shadow:0 0 60px -10px rgba(37,211,102,.6)}
+.reel.won::before{opacity:.5;background:radial-gradient(circle at 50% 40%,rgba(37,211,102,.22),transparent 70%)}
+.reel-label{position:relative;font-family:'JetBrains Mono';font-size:12px;letter-spacing:.22em;color:var(--muted);text-transform:uppercase;margin-bottom:16px}
+.reel.won .reel-label{color:var(--green)}
+.reel-name{position:relative;font-family:'Sora';font-weight:800;letter-spacing:-.03em;font-size:clamp(34px,5vw,58px);line-height:1.05;background:var(--signal);-webkit-background-clip:text;background-clip:text;color:transparent;min-height:1.1em;transition:transform .3s var(--ease)}
+.reel.spinning .reel-name{filter:blur(.4px)}
+.reel.won .reel-name{background:linear-gradient(100deg,#25D366,#7Cf0a0,#22D3EE);-webkit-background-clip:text;background-clip:text;transform:scale(1.06)}
+.reel-sub{position:relative;margin-top:14px;font-size:14px;color:var(--muted);font-family:'JetBrains Mono';letter-spacing:.04em;min-height:1.2em}
+.reel.won .reel-sub{color:var(--green);font-weight:700}
+.raffle-prize{display:inline-flex;align-items:center;gap:9px;padding:11px 20px;border-radius:50px;background:var(--surface);border:1px solid var(--border);font-size:14px;color:var(--muted)}
+.raffle-pool{position:relative;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:560px}
+.raffle-pool span{font-size:12px;font-family:'JetBrains Mono';color:var(--muted-2);padding:5px 11px;border-radius:50px;border:1px solid var(--border);background:var(--surface);transition:all .3s}
+.raffle-pool span.hot{color:var(--text);border-color:var(--border-strong)}
+.confetti{position:absolute;inset:0;pointer-events:none;overflow:visible;z-index:5}
+.confetti i{position:absolute;top:8%;width:9px;height:14px;border-radius:2px;opacity:0;animation:confettiFall .0s ease-in forwards}
+@keyframes confettiFall{0%{opacity:1;transform:translate(0,-10px) rotate(0)}100%{opacity:0;transform:translate(var(--cx),320px) rotate(680deg)}}
+
+/* ---------- Integration slide ---------- */
+.integ{display:grid;grid-template-columns:1fr auto 1fr;gap:30px;align-items:center;margin-top:10px}
+.integ-col{display:flex;flex-direction:column;gap:14px}
+.inode{display:flex;align-items:center;gap:13px;padding:16px 18px;border-radius:14px;background:var(--surface);border:1px solid var(--border)}
+.inode .ii{width:40px;height:40px;border-radius:11px;flex:none;display:grid;place-items:center;font-size:18px;background:var(--ink-2);border:1px solid var(--border)}
+.inode b{font-size:14.5px}.inode span{font-size:12px;color:var(--muted);display:block}
+.core{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;text-align:center;background:var(--signal-soft);border:1px solid var(--border-strong);position:relative}
+.core::before{content:"";position:absolute;inset:-10px;border-radius:50%;border:1px solid var(--border);animation:spin 14s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.core b{font-family:'Sora';font-size:20px}.core span{font-size:11px;color:var(--muted);font-family:'JetBrains Mono'}
+
+/* ---------- Trust slide ---------- */
+.trust-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+
+/* ---------- Tech slide ---------- */
+.tech-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-top:10px}
+.tcol{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px}
+.tcol h4{font-family:'JetBrains Mono';font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan);margin-bottom:16px}
+.tcol ul{list-style:none;display:flex;flex-direction:column;gap:11px}
+.tcol li{display:flex;align-items:center;gap:10px;font-size:14px}
+.tcol li .v{width:7px;height:7px;border-radius:2px;background:var(--signal);flex:none}
+.tcol li b{font-weight:600}.tcol li span{color:var(--muted);font-family:'JetBrains Mono';font-size:12px;margin-left:auto}
+
+/* ---------- Stats slide ---------- */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:30px 24px;text-align:left;position:relative;overflow:hidden;transition:all .4s var(--ease)}
+.stat:hover{border-color:var(--border-strong);transform:translateY(-5px)}
+.stat .num{font-family:'Sora';font-weight:800;font-size:clamp(34px,3.6vw,52px);letter-spacing:-.03em;line-height:1;background:var(--signal);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat .lbl{margin-top:12px;font-size:13.5px;color:var(--muted);line-height:1.4}
+.stat .suf{font-size:.55em;-webkit-text-fill-color:var(--amber)}
+.stats-foot{margin-top:26px;text-align:center;color:var(--muted-2);font-size:12.5px;font-family:'JetBrains Mono'}
+
+/* ---------- Closing ---------- */
+#cta .wrap{text-align:center;display:flex;flex-direction:column;align-items:center}
+#cta .h-hero{margin:18px 0 22px}
+.cta-row{display:flex;gap:14px;margin-top:14px;flex-wrap:wrap;justify-content:center}
+.cta-contact{margin-top:46px;display:flex;gap:30px;flex-wrap:wrap;justify-content:center;color:var(--muted);font-size:14px}
+.cta-contact a{color:var(--text);text-decoration:none;border-bottom:1px solid var(--border-strong);padding-bottom:2px}
+.cta-contact a:hover{color:var(--cyan)}
+
+/* ========== Hero cinematic word reveal ========== */
+.hero-word{display:inline-block;opacity:0;transform:translateY(46px) rotate(3deg);animation:wordIn .85s var(--ease) forwards}
+@keyframes wordIn{to{opacity:1;transform:none}}
+
+/* ========== Channels convergence HUB ========== */
+.hub{position:relative;width:100%;max-width:740px;height:420px;margin:6px auto 0}
+.hub svg{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;overflow:visible}
+.hub-line{stroke:rgba(255,255,255,.10);stroke-width:1;stroke-dasharray:4 6}
+.hub-core{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:150px;height:150px;border-radius:50%;display:grid;place-items:center;text-align:center;background:var(--signal-soft);border:1px solid var(--border-strong);z-index:3}
+.hub-core::before{content:"";position:absolute;inset:-13px;border-radius:50%;border:1px solid var(--border);animation:spin 16s linear infinite}
+.hub-core .ring2{position:absolute;inset:-1px;border-radius:50%;box-shadow:0 0 0 0 rgba(168,85,247,.5)}
+.hub-core.flash .ring2{animation:hubpulse .9s ease-out}
+@keyframes hubpulse{0%{box-shadow:0 0 0 0 rgba(168,85,247,.5)}100%{box-shadow:0 0 0 46px rgba(168,85,247,0)}}
+.hub-core b{position:relative;font-family:'Sora';font-size:18px}.hub-core span{position:relative;font-size:10px;color:var(--muted);font-family:'JetBrains Mono'}
+.hub-ch{position:absolute;width:62px;height:62px;border-radius:17px;display:grid;place-items:center;font-weight:800;color:#fff;font-size:19px;z-index:2;transform:translate(-50%,-50%);box-shadow:0 12px 30px -8px rgba(0,0,0,.6);transition:transform .25s var(--ease)}
+.hub-ch.hot{transform:translate(-50%,-50%) scale(1.12)}
+.hub-ch small{position:absolute;bottom:-19px;left:50%;transform:translateX(-50%);font-size:10px;font-weight:600;color:var(--muted);font-family:'JetBrains Mono';white-space:nowrap}
+.hub-dot{position:absolute;width:10px;height:10px;border-radius:50%;z-index:2;transform:translate(-50%,-50%);box-shadow:0 0 10px currentColor}
+.hub-out{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;font-family:'JetBrains Mono';font-size:12px;padding:6px 12px;border-radius:9px;background:rgba(37,211,102,.16);border:1px solid rgba(37,211,102,.5);color:#bff5d3;white-space:nowrap;opacity:0;pointer-events:none}
+.hub-out.go{animation:hubOut 1.5s var(--ease) forwards}
+@keyframes hubOut{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}18%{opacity:1;transform:translate(-50%,-50%) scale(1)}80%{opacity:1;transform:translate(-50%,-130px) scale(1)}100%{opacity:0;transform:translate(-50%,-160px) scale(.95)}}
+
+/* ========== WhatsApp slide ========== */
+.wa{display:grid;grid-template-columns:1fr 1.05fr;gap:48px;align-items:center;max-width:1000px;margin:0 auto}
+.wa-feats{display:flex;flex-direction:column;gap:15px}
+.wa-feat{display:flex;gap:14px;align-items:flex-start;padding:16px 18px;border-radius:14px;background:var(--surface);border:1px solid var(--border);transition:all .4s var(--ease)}
+.wa-feat:hover{border-color:rgba(37,211,102,.4);transform:translateX(5px)}
+.wa-feat .wi{width:42px;height:42px;border-radius:11px;flex:none;display:grid;place-items:center;font-size:20px;background:rgba(37,211,102,.14);border:1px solid rgba(37,211,102,.28)}
+.wa-feat b{font-size:15.5px;display:block;margin-bottom:3px}.wa-feat p{font-size:13.5px;color:var(--muted)}
+.wa-phone{background:linear-gradient(170deg,#0e1f17,#0a1410);border:1px solid rgba(37,211,102,.22);border-radius:26px;padding:16px;box-shadow:0 40px 90px -40px rgba(0,0,0,.85);position:relative}
+.wa-bar{display:flex;align-items:center;gap:10px;padding:6px 6px 14px;border-bottom:1px solid rgba(255,255,255,.07);margin-bottom:14px}
+.wa-bar .wav{width:34px;height:34px;border-radius:50%;background:#25D366;display:grid;place-items:center;color:#06281a;font-weight:800;font-size:14px}
+.wa-bar b{font-size:14px}.wa-bar span{font-size:11px;color:var(--green);font-family:'JetBrains Mono'}
+.wa-poll{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:15px}
+.wa-poll .pq{font-size:14px;font-weight:600;margin-bottom:13px}
+.poll-opt{position:relative;margin-bottom:9px;border-radius:9px;overflow:hidden;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03)}
+.poll-opt .fill{position:absolute;inset:0;width:0;background:rgba(37,211,102,.22);transition:width 1.1s var(--ease)}
+.poll-opt .lbl{position:relative;display:flex;justify-content:space-between;align-items:center;padding:10px 13px;font-size:13.5px}
+.poll-opt .lbl b{font-weight:600}.poll-opt .pct{font-family:'JetBrains Mono';font-size:12px;color:var(--muted)}
+.poll-opt.win .fill{background:rgba(37,211,102,.34)}.poll-opt.win .pct{color:var(--green);font-weight:700}
+.wa-note{margin-top:12px;font-size:11.5px;color:var(--muted);text-align:center;font-family:'JetBrains Mono'}
+
+/* ========== Report / Analytics slide ========== */
+.report{display:grid;grid-template-columns:1.25fr 1fr;gap:18px;max-width:980px;margin:0 auto;width:100%}
+.rpanel{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:22px;position:relative;overflow:hidden}
+.rpanel h4{font-family:'JetBrains Mono';font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:500;margin-bottom:18px;display:flex;justify-content:space-between;align-items:center}
+.bars{display:flex;align-items:flex-end;gap:12px;height:188px}
+.bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:9px;height:100%}
+.bar i{width:100%;border-radius:8px 8px 0 0;background:var(--signal);height:0;transition:height 1.1s var(--ease);box-shadow:0 0 24px -6px rgba(168,85,247,.6)}
+.bar em{font-style:normal;font-family:'Sora';font-weight:700;font-size:13px}
+.bar span{font-size:11px;color:var(--muted);font-family:'JetBrains Mono'}
+.rpanel-sm{display:flex;flex-direction:column;gap:18px}
+.rstat{display:flex;align-items:baseline;gap:10px}
+.rstat .rn{font-family:'Sora';font-weight:800;font-size:34px;background:var(--signal);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1}
+.rstat .rl{font-size:13px;color:var(--muted)}
+.rexport{display:flex;gap:9px;flex-wrap:wrap;margin-top:4px}
+.rexport span{font-family:'JetBrains Mono';font-size:11px;padding:6px 12px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border);color:var(--muted)}
+
+/* ========== Before / After slide ========== */
+.ba{display:grid;grid-template-columns:1fr auto 1fr;gap:22px;align-items:stretch;max-width:1000px;margin:0 auto;width:100%}
+.ba-card{border-radius:20px;border:1px solid var(--border);padding:26px 24px;background:var(--surface);position:relative}
+.ba-card .bah{display:flex;align-items:center;gap:11px;margin-bottom:18px}
+.ba-card .bah .bi{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-size:18px}
+.ba-card .bah b{font-family:'Sora';font-size:18px}
+.ba-card.bad{border-color:rgba(255,45,126,.25)}
+.ba-card.bad .bah .bi{background:rgba(255,45,126,.14);color:var(--pink)}
+.ba-card.good{border-color:rgba(37,211,102,.32);background:linear-gradient(160deg,rgba(37,211,102,.07),rgba(255,255,255,.01))}
+.ba-card.good .bah .bi{background:rgba(37,211,102,.16);color:var(--green)}
+.ba-item{display:flex;gap:11px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--border);font-size:14px;color:var(--muted)}
+.ba-item:first-of-type{border-top:0}
+.ba-item .m{flex:none;font-weight:700}
+.ba-card.bad .ba-item .m{color:var(--pink)}.ba-card.good .ba-item .m{color:var(--green)}
+.ba-card.good .ba-item{color:var(--text)}
+.ba-vs{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--muted)}
+.ba-vs .a{font-size:26px;color:var(--violet)}
+.ba-vs .t{font-family:'JetBrains Mono';font-size:11px;letter-spacing:.14em}
+.ba-foot{margin:26px auto 0;text-align:center;display:flex;gap:40px;justify-content:center;flex-wrap:wrap}
+.ba-foot .f b{font-family:'Sora';font-weight:800;font-size:clamp(30px,3.4vw,46px);background:var(--signal);-webkit-background-clip:text;background-clip:text;color:transparent;display:block;line-height:1}
+.ba-foot .f span{font-size:13px;color:var(--muted)}
+
+/* ========== Scenarios slide ========== */
+.scn-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.scn{border-radius:18px;border:1px solid var(--border);background:var(--surface);padding:26px 22px;transition:transform .4s var(--ease),border-color .4s var(--ease),background .4s var(--ease);position:relative;overflow:hidden}
+.scn:hover{transform:translateY(-6px);border-color:var(--border-strong);background:var(--surface-2)}
+.scn .se{font-size:34px;margin-bottom:16px;display:block}
+.scn b{font-family:'Sora';font-size:17px;display:block;margin-bottom:7px}
+.scn p{font-size:13.5px;color:var(--muted);line-height:1.5}
+.scn .glow{position:absolute;inset:0;opacity:0;transition:opacity .45s;background:var(--signal-soft);mix-blend-mode:screen}
+.scn:hover .glow{opacity:.5}
+
+/* ========== Comparison table slide ========== */
+.cmp{max-width:880px;margin:0 auto;width:100%;border:1px solid var(--border);border-radius:18px;overflow:hidden;background:var(--surface)}
+.cmp-row{display:grid;grid-template-columns:1.7fr 1fr 1fr 1.1fr;align-items:stretch}
+.cmp-row+.cmp-row{border-top:1px solid var(--border)}
+.cmp-cell{padding:15px 14px;display:flex;align-items:center;justify-content:center;gap:7px;font-size:14px;text-align:center}
+.cmp-cell.feat{justify-content:flex-start;text-align:left;color:var(--text);font-weight:500;font-size:14.5px}
+.cmp-row.head .cmp-cell{font-family:'JetBrains Mono';font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:16px 14px}
+.cmp-livera{background:var(--signal-soft);position:relative}
+.cmp-row.head .cmp-livera{color:var(--text)}
+.cmp-livera b{font-family:'Sora';font-weight:700;letter-spacing:-.01em}
+.cmp-yes{color:var(--green);font-weight:700;font-size:17px}.cmp-no{color:rgba(255,77,124,.7);font-size:16px}.cmp-part{color:var(--amber);font-size:12px;font-family:'JetBrains Mono'}
+.cmp-mark{opacity:0;transform:scale(.4);transition:opacity .4s var(--ease),transform .4s var(--ease)}
+.in-view .cmp-mark{opacity:1;transform:none}
+
+/* ---------- Focus ---------- */
+a:focus-visible,button:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;border-radius:6px}
+
+/* ---------- Responsive ---------- */
+@media (max-width:980px){
+  #hero .wrap,.prob-grid,.pat-grid,.camp-grid{grid-template-columns:1fr;gap:34px}
+  .stage{height:360px}
+  .cards.c3,.tech-grid,.chan-grid{grid-template-columns:1fr 1fr}
+  .stats-grid{grid-template-columns:1fr 1fr}
+  .pipe{flex-wrap:wrap;gap:14px}.pnode{flex:1 1 40%}.pconn{display:none}
+  .integ{grid-template-columns:1fr}.core{margin:0 auto}
+  .dash{grid-template-columns:1fr;height:auto}.p-bids{grid-row:auto;height:300px}
+  .chaos{height:320px}
+  .wa,.report,.ba{grid-template-columns:1fr}
+  .ba-vs{flex-direction:row;gap:14px}.ba-vs .a{transform:rotate(90deg)}
+  .scn-grid{grid-template-columns:1fr 1fr}
+  .hub{height:380px;max-width:520px}
+  .hub-ch{width:54px;height:54px;font-size:16px}
+}
+/* ===== Mobile: switch from full-page deck to natural scroll ===== */
+@media (max-width:768px){
+  html,body{height:auto;overflow-x:hidden}
+  .deck{height:auto;overflow:visible;scroll-snap-type:none}
+  .slide{min-height:100svh;height:auto;scroll-snap-align:none;scroll-snap-stop:normal;padding:104px 20px 72px}
+  .dots,.counter,.scrollhint{display:none}
+  .topbar{padding:15px 18px}
+  .brand{font-size:17px}
+  .live-badge{font-size:9px;letter-spacing:.1em}
+  .shead{margin-bottom:30px}
+  .hero-meta{margin-top:30px}
+}
+@media (max-width:620px){
+  .slide{padding:100px 18px 60px}
+  .cards.c3,.cards.c2,.tech-grid,.trust-grid{grid-template-columns:1fr}
+  .chan-grid{grid-template-columns:1fr 1fr}
+  .stats-grid{grid-template-columns:1fr 1fr}
+  .pnode{flex:1 1 100%}
+  .pipe{gap:12px}
+  .hero-meta{gap:18px}
+  .h-hero{font-size:clamp(38px,11.5vw,58px)}
+  .h-section{font-size:clamp(28px,8.5vw,40px)}
+  .lead{font-size:16px}
+  .stage{height:300px}
+  .stat{padding:22px 18px}
+  .timer{font-size:46px}
+  .dash{height:auto}
+  .integ{gap:18px}
+  .cta-contact{flex-direction:column;gap:14px}
+  .scn-grid{grid-template-columns:1fr}
+  .wa{gap:30px}
+  .hub{height:330px}
+  .hub-ch{width:50px;height:50px;font-size:15px}
+  .hub-ch small{font-size:9px;bottom:-17px}
+  .hub-core{width:120px;height:120px}.hub-core b{font-size:15px}
+  .cmp-row{grid-template-columns:1.5fr .9fr .9fr 1fr}
+  .cmp-cell{padding:11px 7px;font-size:12px}
+  .cmp-cell.feat{font-size:12.5px}
+  .cmp-row.head .cmp-cell{font-size:10.5px;padding:12px 7px}
+  .ba-foot{gap:22px}
+  .ba-card{padding:20px 18px}
+}
+@media (max-width:380px){
+  .chan-grid,.stats-grid{grid-template-columns:1fr}
+}
+
+/* ===== Desktop SHORT-HEIGHT: deck slides are fixed 100vh + overflow:hidden,
+   so content taller than the viewport would be clipped. Compress to fit. ===== */
+@media (min-width:769px) and (max-height:920px){
+  .slide{padding-top:72px;padding-bottom:52px}
+  .eyebrow{margin-bottom:16px}
+  .shead{margin-bottom:30px}
+  .h-hero{font-size:clamp(40px,6vw,76px)}
+  .h-section{font-size:clamp(30px,4.2vw,50px)}
+  .lead{font-size:17px;line-height:1.5}
+  .hero-cta{margin-top:26px}.hero-meta{margin-top:28px}
+  .cards{gap:14px}.card{padding:22px}
+  .stage{height:420px}
+  .dash{height:440px}
+  .trust-grid,.tech-grid{gap:14px}
+  .hub{height:392px}
+}
+@media (min-width:769px) and (max-height:780px){
+  .slide{padding-top:56px;padding-bottom:40px}
+  .eyebrow{margin-bottom:12px}
+  .shead{margin-bottom:18px}
+  .h-hero{font-size:clamp(36px,5vw,56px)}
+  .h-section{font-size:clamp(26px,3.4vw,40px)}
+  .lead{font-size:15.5px;line-height:1.45;margin-top:14px!important}
+  .hero-cta{margin-top:16px;gap:10px}.hero-meta{margin-top:18px;gap:22px}
+  .hero-meta .m b{font-size:22px}
+  .card{padding:15px}
+  .card .ico{width:40px;height:40px;margin-bottom:11px;font-size:19px}
+  .card h3{font-size:17px;margin-bottom:6px}.card p{font-size:13.5px;line-height:1.5}
+  .stage{height:328px}
+  .dash{height:368px}
+  .prob{padding:11px 15px}.prob-list{gap:9px}
+  .prob .x{width:26px;height:26px}
+  .prob p span{font-size:12.5px}
+  .chaos{height:352px}
+  .pnode-inner{padding:16px 12px}
+  .pnode-inner .pico{width:46px;height:46px;margin-bottom:10px;font-size:20px}
+  .stat{padding:20px 22px}
+  .tcol{padding:18px}.tcol ul{gap:9px}.tcol li{font-size:13.5px}
+  .camp{padding:12px 15px}.camp-list{gap:10px}
+  .camp .ci2{width:38px;height:38px}
+  .inode{padding:12px 15px}.integ{gap:22px}.integ-col{gap:11px}
+  .core{width:128px;height:128px}
+  .hub{height:344px}.hub-core{width:128px;height:128px}
+  .bars{height:160px}
+  .wa-feat{padding:12px 15px}.wa-feats{gap:11px}
+  .scn{padding:20px 18px}.scn .se{font-size:30px;margin-bottom:12px}
+  .ba-card{padding:20px}.ba-item{padding:9px 0;font-size:13.5px}
+  .cmp-cell{padding:12px 14px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.18s!important}
+  .reveal,.reveal-x{opacity:1;transform:none;filter:none}
+  .aurora::before,.aurora::after,.aurora .blob3{animation:none}
+  .deck{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+
+<div class="aurora"><div class="blob3"></div></div>
+<div class="grid-overlay"></div>
+<div class="noise"></div>
+
+<div class="progress" id="progress"></div>
+<div class="topbar">
+  <div class="brand"><span class="dot"></span>Livera</div>
+  <div class="live-badge"><span class="rec"></span>CANLI YAYIN TİCARETİ</div>
+</div>
+<nav class="dots" id="dots" aria-label="Slayt navigasyonu"></nav>
+<div class="counter"><b id="cur">01</b> / <span id="total">16</span></div>
+<div class="scrollhint" id="scrollhint"><div class="mouse"></div>KAYDIR</div>
+
+<main class="deck" id="deck">
+
+  <!-- 01 HERO -->
+  <section class="slide" id="hero" data-title="Kapak">
+    <div class="wrap">
+      <div>
+        <div class="eyebrow reveal"><span class="num">01</span><span class="line"></span>GERÇEK ZAMANLI MEZAT &amp; SATIŞ</div>
+        <h1 class="h-hero"><span class="hero-word" style="animation-delay:.10s">Yorumdan</span><br><span class="hero-word grad" style="animation-delay:.26s">siparişe,</span><br><span class="hero-word" style="animation-delay:.42s">saniyeler</span> <span class="hero-word" style="animation-delay:.54s">içinde.</span></h1>
+        <p class="lead reveal" style="--d:.15s;margin-top:26px">Instagram, WhatsApp ve canlı yayınlardaki her yorumu otomatik olarak doğrulanmış siparişe dönüştüren gerçek zamanlı mezat platformu. Dinler, eşleştirir, satar ve ERP'ye yazar.</p>
+        <div class="hero-cta reveal" style="--d:.25s">
+          <span class="tag">⚡ Otomatik teklif</span>
+          <span class="tag">📡 5 kanal</span>
+          <span class="tag">🔄 ERP senkron</span>
+          <span class="tag">⏱️ Gerçek zamanlı</span>
+        </div>
+        <div class="hero-meta reveal" style="--d:.35s">
+          <div class="m"><b>Anlık</b><span>teklif yakalama</span></div>
+          <div class="m"><b>5</b><span>satış kanalı</span></div>
+          <div class="m"><b>0</b><span>elle veri girişi</span></div>
+        </div>
+      </div>
+      <div class="reveal" style="--d:.2s">
+        <div class="stage" aria-hidden="true">
+          <div class="stage-top"><span class="rec"></span>CANLI YAYIN · MEZAT #4821
+            <span class="ch"><i style="background:linear-gradient(135deg,#f9ce34,#ee2a7b,#6228d7);color:#fff">IG</i><i style="background:#25d366;color:#fff">WA</i></span>
+          </div>
+          <div class="feed" id="heroFeed"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 PROBLEM -->
+  <section class="slide" id="problem" data-title="Problem">
+    <div class="wrap">
+      <div class="prob-grid">
+        <div>
+          <div class="eyebrow reveal"><span class="num">02</span><span class="line"></span>PROBLEM</div>
+          <h2 class="h-section reveal" style="--d:.05s">Canlı satışta her saniye <span class="grad">bir sipariş kaçıyor.</span></h2>
+          <p class="lead reveal" style="--d:.12s;margin:20px 0 30px">Yorumlar saniyede akarken ekip elle yetişmeye çalışır. Sonuç: kaçan satışlar, yanlış kayıtlar ve mutsuz müşteriler.</p>
+          <div class="prob-list">
+            <div class="prob reveal" style="--d:.18s"><div class="x">✕</div><p><b>Yorumlar elle takip edilemiyor</b><span>Yüzlerce mesaj akarken kim ne aldı kayboluyor.</span></p></div>
+            <div class="prob reveal" style="--d:.26s"><div class="x">✕</div><p><b>Stok bitince satış durmuyor</b><span>Olmayan ürün satılıyor, iptal ve iade doğuyor.</span></p></div>
+            <div class="prob reveal" style="--d:.34s"><div class="x">✕</div><p><b>Siparişler elle ERP'ye giriliyor</b><span>Saatler süren manuel giriş, hatalar ve gecikmeler.</span></p></div>
+            <div class="prob reveal" style="--d:.42s"><div class="x">✕</div><p><b>Müşteri doğrulaması yok</b><span>Cezalı ya da kayıtsız müşteriden sipariş alınıyor.</span></p></div>
+          </div>
+        </div>
+        <div class="reveal" style="--d:.2s">
+          <div class="chaos" id="chaos" aria-hidden="true">
+            <div class="veil"><div><b>Kaos.</b><span>Manuel takip ölçeklenmiyor.</span></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 SOLUTION -->
+  <section class="slide" id="solution" data-title="Çözüm">
+    <div class="wrap">
+      <div class="shead">
+        <div class="eyebrow reveal"><span class="num">03</span><span class="line"></span>ÇÖZÜM</div>
+        <h2 class="h-section reveal" style="--d:.05s">Tek platform. <span class="grad">Uçtan uca otomasyon.</span></h2>
+        <p class="lead reveal" style="--d:.12s">Livera; yorumu yakalar, deseni eşleştirir, müşteriyi doğrular, teklifi oluşturur ve mezat kapanınca ürünleri Livasoft sepetine ekleyip oradan Nebim ERP'ye aktarır — hepsi gerçek zamanlı.</p>
+      </div>
+      <div class="cards c3">
+        <div class="card reveal" style="--d:.16s"><span class="edge"></span><div class="ico">⚡</div><h3>Otomatik yakala</h3><p>Akıllı desen motoru her yorumdan miktar, varyant ve teklifi saniyeler içinde çıkarır.</p></div>
+        <div class="card reveal" style="--d:.24s"><span class="edge"></span><div class="ico">🛡️</div><h3>Anında doğrula</h3><p>Premium, ceza kartı ve stok kontrolleri tek geçişte; geçersiz teklif baştan reddedilir.</p></div>
+        <div class="card reveal" style="--d:.32s"><span class="edge"></span><div class="ico">🔄</div><h3>Sepetten siparişe</h3><p>Mezat kapanınca ürünler önce Livasoft sepetine eklenir, oradan Nebim ERP'ye sipariş olarak aktarılır.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 PIPELINE -->
+  <section class="slide" id="flow" data-title="Nasıl Çalışır">
+    <div class="wrap">
+      <div class="shead">
+        <div class="eyebrow reveal"><span class="num">04</span><span class="line"></span>NASIL ÇALIŞIR</div>
+        <h2 class="h-section reveal" style="--d:.05s">Yorumdan siparişe <span class="grad">altı adımda.</span></h2>
+      </div>
+      <div class="pipe" id="pipe">
+        <div class="pnode flow"><div class="pnode-inner"><div class="step">01 · YAKALA</div><div class="pico">💬</div><h3>Yorum gelir</h3><p>IG / WhatsApp / Web yorumu canlı akar</p></div><span class="pconn"></span></div>
+        <div class="pnode flow"><div class="pnode-inner"><div class="step">02 · ANLA</div><div class="pico">🧩</div><h3>Mesaj anlaşılır</h3><p>Miktar, renk ve beden otomatik anlaşılır</p></div><span class="pconn"></span></div>
+        <div class="pnode flow"><div class="pnode-inner"><div class="step">03 · DOĞRULA</div><div class="pico">✅</div><h3>Teklif oluşur</h3><p>Müşteri &amp; stok kontrolünden geçer</p></div><span class="pconn"></span></div>
+        <div class="pnode flow"><div class="pnode-inner"><div class="step">04 · KAPAT</div><div class="pico">⏱️</div><h3>Mezat kapanır</h3><p>Süre dolunca otomatik kapanış</p></div><span class="pconn"></span></div>
+        <div class="pnode flow"><div class="pnode-inner"><div class="step">05 · SEPET</div><div class="pico">🛒</div><h3>Livasoft sepeti</h3><p>Ürünler otomatik sepete eklenir</p></div><span class="pconn"></span></div>
+        <div class="pnode"><div class="pnode-inner"><div class="step">06 · AKTAR</div><div class="pico">🏛️</div><h3>Nebim ERP</h3><p>Sepetten siparişe aktarılır</p></div></div>
+      </div>
+      <p class="lead reveal" style="--d:.5s;margin-top:34px;text-align:center;max-width:none">Tüm panel anlık güncellenir; süresi dolan mezatlar otomatik kapanır ve siparişler kendiliğinden oluşur. Tek bir tuşa basmadan.</p>
+    </div>
+  </section>
+
+  <!-- 05 PATTERN ENGINE -->
+  <section class="slide" id="pattern" data-title="Desen Motoru">
+    <div class="wrap">
+      <div class="pat-grid">
+        <div>
+          <div class="eyebrow reveal"><span class="num">05</span><span class="line"></span>AKILLI YAKALAMA</div>
+          <h2 class="h-section reveal" style="--d:.05s">Sıradan bir yorum, <span class="grad">hazır bir sipariş.</span></h2>
+          <p class="lead reveal" style="--d:.12s;margin:18px 0 28px">Müşterileriniz nasıl yazarsa yazsın, Livera mesajı anında anlar; doğru ürünü, miktarı ve bedeni otomatik siparişe çevirir. Elle giriş yok, kaçan sipariş yok.</p>
+          <div class="pat-points">
+            <div class="pp reveal" style="--d:.2s"><span class="k">aldım 3</span><p><b>Akıllı anlama.</b> Müşterinin yazdığı miktarı, rengi ve bedeni otomatik anlar.</p></div>
+            <div class="pp reveal" style="--d:.28s"><span class="k">hepsini al</span><p><b>Tümünü al.</b> Tek mesajla kalan stoğun tamamı talep edilir, satış anında kapanır.</p></div>
+            <div class="pp reveal" style="--d:.36s"><span class="k">önce dene</span><p><b>Sürpriz yok.</b> Canlıya geçmeden örnek mesajlarla test edin, içiniz rahat olsun.</p></div>
+          </div>
+        </div>
+        <div class="reveal" style="--d:.18s">
+          <div class="example" aria-hidden="true">
+            <div class="ex-top"><span class="ex-rec"></span>CANLI YORUMLAR<span class="ex-arrowhead">→</span>OTOMATİK SİPARİŞ<span class="ex-live">canlı</span></div>
+            <div class="ex-body" id="patFeed"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 CHANNELS -->
+  <section class="slide" id="channels" data-title="Çok Kanallı">
+    <div class="wrap">
+      <div class="shead" style="text-align:center;margin:0 auto 40px">
+        <div class="eyebrow reveal" style="justify-content:center"><span class="num">06</span><span class="line"></span>ÇOK KANALLI SATIŞ</div>
+        <h2 class="h-section reveal" style="--d:.05s">Beş kanal, <span class="grad">tek motor.</span></h2>
+        <p class="lead reveal" style="--d:.12s;margin:16px auto 0">Müşterileriniz nerede yorum yaparsa yapsın, aynı akıllı motor satışa dönüştürür.</p>
+      </div>
+      <div class="hub reveal" style="--d:.16s" id="hub" aria-hidden="true">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+          <line class="hub-line" x1="16" y1="17" x2="50" y2="50"/>
+          <line class="hub-line" x1="84" y1="17" x2="50" y2="50"/>
+          <line class="hub-line" x1="9" y1="71" x2="50" y2="50"/>
+          <line class="hub-line" x1="91" y1="71" x2="50" y2="50"/>
+          <line class="hub-line" x1="50" y1="93" x2="50" y2="50"/>
+        </svg>
+        <div class="hub-ch" data-ch="0" style="left:16%;top:17%;background:linear-gradient(135deg,#f9ce34,#ee2a7b,#6228d7)">IG<small>Instagram</small></div>
+        <div class="hub-ch" data-ch="1" style="left:84%;top:17%;background:#25d366">WA<small>WhatsApp</small></div>
+        <div class="hub-ch" data-ch="2" style="left:9%;top:71%;background:#010101;border:1px solid #333">TT<small>TikTok</small></div>
+        <div class="hub-ch" data-ch="3" style="left:91%;top:71%;background:#ff0000">YT<small>YouTube</small></div>
+        <div class="hub-ch" data-ch="4" style="left:50%;top:93%;background:var(--signal)">W<small>Web</small></div>
+        <div class="hub-core" id="hubCore"><span class="ring2"></span><b>Livera</b><span>akıllı motor</span></div>
+        <div class="hub-out" id="hubOut">✓ Sipariş oluştu</div>
+      </div>
+      <div class="chan-foot reveal" style="--d:.46s">
+        Beş kanaldan gelen her yorum tek motorda buluşur →<span class="eng">tek panel, tek kontrol</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 07 DASHBOARD -->
+  <section class="slide" id="dashboard" data-title="Canlı Panel">
+    <div class="wrap">
+      <div class="shead" style="margin-bottom:28px">
+        <div class="eyebrow reveal"><span class="num">07</span><span class="line"></span>CANLI PANEL</div>
+        <h2 class="h-section reveal" style="--d:.05s">Tüm mezatı <span class="grad">tek ekrandan</span> yönetin.</h2>
+      </div>
+      <div class="dash reveal" style="--d:.14s" aria-label="Canlı panel önizlemesi">
+        <div class="panel p-bids">
+          <div class="ph"><h4>Canlı Teklifler</h4><span class="mono" style="font-size:11px;color:var(--green)">● bağlı</span></div>
+          <div class="bidstream" id="bidstream"></div>
+        </div>
+        <div class="panel p-count">
+          <div class="tl">Kapanışa</div>
+          <div class="timer" id="dashTimer">01:30</div>
+          <div style="margin-top:14px;font-size:12.5px;color:var(--muted)">Mezat #4821 · <b style="color:var(--text)">Aktif</b></div>
+        </div>
+        <div class="panel p-stats">
+          <div>
+            <div class="statline"><span>Talep / Stok</span><b><span id="dReq">0</span> / 50</b></div>
+            <div class="prog" style="margin-top:8px"><i id="dProg"></i></div>
+          </div>
+          <div class="donut-wrap">
+            <div class="donut"><b><span id="dTotal">0</span></b></div>
+            <div class="legend">
+              <span><i style="background:var(--pink)"></i>Instagram · %46</span>
+              <span><i style="background:var(--green)"></i>WhatsApp · %28</span>
+              <span><i style="background:var(--cyan)"></i>Web · %26</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 08 CAMPAIGN -->
+  <section class="slide" id="campaign" data-title="Kampanya Motoru">
+    <div class="wrap">
+      <div class="camp-grid">
+        <div>
+          <div class="eyebrow reveal"><span class="num">08</span><span class="line"></span>KAMPANYA MOTORU</div>
+          <h2 class="h-section reveal" style="--d:.05s">Kuralları siz yazın, <span class="grad">Livera uygulasın.</span></h2>
+          <p class="lead reveal" style="--d:.12s;margin-top:18px">Esnek kampanya motoru; mezat açılışında, teklif anında ya da kapanışta otomatik çalışır. Fiyatı değiştirir, indirim uygular, çekiliş yapar.</p>
+        </div>
+        <div class="camp-list">
+          <div class="camp reveal" style="--d:.16s"><div class="ci2">🎯</div><div><b>Koşullu indirim</b><p>Miktara, müşteriye ya da kanala göre dinamik fiyatlandırma.</p></div></div>
+          <div class="camp reveal" style="--d:.24s"><div class="ci2">🎁</div><div><b>Çekiliş &amp; kazanan</b><p>Rastgele kazanan seçimi ve özel fiyat — panelde ★ ile işaretlenir.</p></div></div>
+          <div class="camp reveal" style="--d:.32s"><div class="ci2">📦</div><div><b>Menü paketleri</b><p>Birden çok ürünü tek pakette sat; siparişte her ürün ayrı satıra ayrışır.</p></div></div>
+          <div class="camp reveal" style="--d:.40s"><div class="ci2">🧪</div><div><b>Sahte bağlamla test</b><p>Kampanyayı canlıya almadan örnek mezatta dene ve doğrula.</p></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 09 RAFFLE / ÇEKİLİŞ -->
+  <section class="slide" id="raffle" data-title="Çekiliş">
+    <div class="wrap">
+      <div class="shead" style="text-align:center;margin:0 auto 34px">
+        <div class="eyebrow reveal" style="justify-content:center"><span class="num">09</span><span class="line"></span>ÇEKİLİŞ &amp; KAZANAN</div>
+        <h2 class="h-section reveal" style="--d:.05s">Kazananı <span class="grad">Livera seçsin.</span></h2>
+        <p class="lead reveal" style="--d:.12s;margin:14px auto 0">Mezat bitince katılımcılar arasından adil, otomatik çekiliş. Saniyeler içinde kazanan belli olur; özel fiyat ya da hediye anında uygulanır.</p>
+      </div>
+      <div class="raffle-stage reveal" style="--d:.18s">
+        <div class="reel" id="reel" aria-hidden="true">
+          <div class="confetti" id="confetti"></div>
+          <div class="reel-label" id="reelLabel">ÇEKİLİŞ ÇEKİLİYOR…</div>
+          <div class="reel-name" id="reelName">@zeynep</div>
+          <div class="reel-sub" id="reelSub">katılımcılar karıştırılıyor</div>
+        </div>
+        <div class="raffle-pool" id="rafflePool"></div>
+        <div class="raffle-prize">🎁 Kazanana özel fiyat &amp; hediye otomatik uygulanır</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 WHATSAPP -->
+  <section class="slide" id="whatsapp" data-title="WhatsApp">
+    <div class="wrap">
+      <div class="shead" style="margin-bottom:34px">
+        <div class="eyebrow reveal"><span class="num">10</span><span class="line"></span>WHATSAPP SÜPER GÜÇLERİ</div>
+        <h2 class="h-section reveal" style="--d:.05s">WhatsApp'ı <span class="grad">satış kanalına</span> çevirin.</h2>
+      </div>
+      <div class="wa">
+        <div class="wa-feats">
+          <div class="wa-feat reveal" style="--d:.16s"><div class="wi">📊</div><div><b>Anketle sipariş</b><p>Müşteri tek dokunuşla miktarı seçer; oylar otomatik teklife dönüşür.</p></div></div>
+          <div class="wa-feat reveal" style="--d:.24s"><div class="wi">👥</div><div><b>Grup &amp; kanal modu</b><p>Grup mesajları ya da kanal anketleri — ikisi de canlı işlenir.</p></div></div>
+          <div class="wa-feat reveal" style="--d:.32s"><div class="wi">🔔</div><div><b>Otomatik bildirim</b><p>Mezat açılış/kapanışı ve sipariş onayı otomatik gönderilir.</p></div></div>
+          <div class="wa-feat reveal" style="--d:.40s"><div class="wi">✅</div><div><b>Anında onay</b><p>Her sipariş müşteriye anında teyit edilir, karışıklık olmaz.</p></div></div>
+        </div>
+        <div class="wa-phone reveal" style="--d:.22s" aria-hidden="true">
+          <div class="wa-bar"><span class="wav">L</span><div><b>Livera Mezat</b><br><span>● çevrimiçi</span></div></div>
+          <div class="wa-poll">
+            <div class="pq">📦 Kaç adet almak istersin?</div>
+            <div class="poll-opt" data-pct="22"><span class="fill"></span><span class="lbl"><b>1 adet</b><span class="pct">%22</span></span></div>
+            <div class="poll-opt win" data-pct="46"><span class="fill"></span><span class="lbl"><b>2 adet</b><span class="pct">%46</span></span></div>
+            <div class="poll-opt" data-pct="18"><span class="fill"></span><span class="lbl"><b>3 adet</b><span class="pct">%18</span></span></div>
+            <div class="poll-opt" data-pct="14"><span class="fill"></span><span class="lbl"><b>Hepsini al</b><span class="pct">%14</span></span></div>
+          </div>
+          <div class="wa-note">128 oy · oylar otomatik siparişe dönüştü</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11 REPORT -->
+  <section class="slide" id="report" data-title="Raporlama">
+    <div class="wrap">
+      <div class="shead" style="margin-bottom:30px">
+        <div class="eyebrow reveal"><span class="num">11</span><span class="line"></span>RAPORLAMA &amp; ANALİTİK</div>
+        <h2 class="h-section reveal" style="--d:.05s">Her mezat, <span class="grad">ölçülebilir veri.</span></h2>
+      </div>
+      <div class="report reveal" style="--d:.14s">
+        <div class="rpanel">
+          <h4>Kanal bazında satış <span class="mono" style="color:var(--green);font-size:11px">● canlı</span></h4>
+          <div class="bars" id="repBars">
+            <div class="bar"><i data-h="58"></i><span>IG</span></div>
+            <div class="bar"><i data-h="86"></i><span>WA</span></div>
+            <div class="bar"><i data-h="40"></i><span>TikTok</span></div>
+            <div class="bar"><i data-h="28"></i><span>YT</span></div>
+            <div class="bar"><i data-h="52"></i><span>Web</span></div>
+          </div>
+        </div>
+        <div class="rpanel rpanel-sm">
+          <div class="rstat"><span class="rn" data-count="94" data-suf="%">0</span><span class="rl">yorum → sipariş<br>başarı oranı</span></div>
+          <div class="rstat"><span class="rn" data-count="1200" data-fmt="1" data-suf="+">0</span><span class="rl">tek mezatta işlenen yorum</span></div>
+          <div class="rl" style="font-size:12px;margin-top:2px">Tek tıkla dışa aktarım:</div>
+          <div class="rexport"><span>📊 Excel</span><span>📄 PDF</span><span>🗂 CSV</span></div>
+        </div>
+      </div>
+      <p class="lead reveal" style="--d:.4s;text-align:center;margin:24px auto 0">Satış raporu, yorum başarı oranı, kanal dağılımı ve müşteri analizi — kararlarınızı veriyle alın.</p>
+    </div>
+  </section>
+
+  <!-- 12 TRUST -->
+  <section class="slide" id="trust" data-title="Güvenlik">
+    <div class="wrap">
+      <div class="shead">
+        <div class="eyebrow reveal"><span class="num">12</span><span class="line"></span>DOĞRULAMA &amp; GÜVENİLİRLİK</div>
+        <h2 class="h-section reveal" style="--d:.05s">Sahada <span class="grad">güven, arkada kanıt.</span></h2>
+      </div>
+      <div class="trust-grid">
+        <div class="card reveal" style="--d:.16s"><span class="edge"></span><div class="ico">🪪</div><h3>Müşteri doğrulama</h3><p>Premium müşteri, kayıtlı müşteri ve ceza kartı kontrolleriyle geçersiz teklifler anında reddedilir.</p></div>
+        <div class="card reveal" style="--d:.24s"><span class="edge"></span><div class="ico">🔐</div><h3>Güvenli erişim &amp; roller</h3><p>Yönetici, moderatör ve kullanıcı rolleriyle yetkilendirilmiş, güvenli erişim — herkes yalnızca yetkili olduğu işi görür.</p></div>
+        <div class="card reveal" style="--d:.32s"><span class="edge"></span><div class="ico">🧾</div><h3>Tam denetim kaydı</h3><p>Her yorum, teklif, ret ve sipariş aktarımı kayıt altına alınır — uyumluluk ve anlaşmazlık çözümü için.</p></div>
+        <div class="card reveal" style="--d:.40s"><span class="edge"></span><div class="ico">⚙️</div><h3>Engelsiz performans</h3><p>Canlı yayının hızıyla çalışır; en yoğun anlarda bile teklifler anında işlenir, panel hiç takılmaz.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 13 SCENARIOS -->
+  <section class="slide" id="scenarios" data-title="Kimler İçin">
+    <div class="wrap">
+      <div class="shead" style="text-align:center;margin:0 auto 40px">
+        <div class="eyebrow reveal" style="justify-content:center"><span class="num">13</span><span class="line"></span>KİMLER İÇİN</div>
+        <h2 class="h-section reveal" style="--d:.05s">Canlı satan <span class="grad">herkes için.</span></h2>
+        <p class="lead reveal" style="--d:.12s;margin:16px auto 0">Tek üründen yüzlerce ürüne — canlı yayında satış yapan her işletme.</p>
+      </div>
+      <div class="scn-grid">
+        <div class="scn reveal" style="--d:.16s"><div class="glow"></div><span class="se">👗</span><b>Butik &amp; Giyim</b><p>Canlı defile, beden/renk varyantları ve hızlı stok tükenişi.</p></div>
+        <div class="scn reveal" style="--d:.24s"><div class="glow"></div><span class="se">💍</span><b>Takı &amp; Aksesuar</b><p>Tek parça ürünler için açık artırmalı mezat ve çekiliş.</p></div>
+        <div class="scn reveal" style="--d:.32s"><div class="glow"></div><span class="se">🔨</span><b>Mezat Evi</b><p>Koleksiyon ve değerli ürünlerde gerçek zamanlı açık artırma.</p></div>
+        <div class="scn reveal" style="--d:.40s"><div class="glow"></div><span class="se">⚡</span><b>Flash Sale &amp; Outlet</b><p>Sınırlı stok, yüksek talep; saniyeler içinde satış kapanışı.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 14 BEFORE / AFTER -->
+  <section class="slide" id="why" data-title="Neden Livera">
+    <div class="wrap">
+      <div class="shead" style="text-align:center;margin:0 auto 36px">
+        <div class="eyebrow reveal" style="justify-content:center"><span class="num">14</span><span class="line"></span>NEDEN LİVERA</div>
+        <h2 class="h-section reveal" style="--d:.05s">Kaostan <span class="grad">kontrole.</span></h2>
+      </div>
+      <div class="ba">
+        <div class="ba-card bad reveal" style="--d:.16s">
+          <div class="bah"><div class="bi">😵</div><b>Manuel yöntem</b></div>
+          <div class="ba-item"><span class="m">✕</span> Yorumları elle takip, kaçan siparişler</div>
+          <div class="ba-item"><span class="m">✕</span> Saatler süren ERP veri girişi</div>
+          <div class="ba-item"><span class="m">✕</span> Yanlış kayıt, iptal ve iade</div>
+          <div class="ba-item"><span class="m">✕</span> Stok bitince satış durdurulamıyor</div>
+          <div class="ba-item"><span class="m">✕</span> Müşteri doğrulaması yok</div>
+        </div>
+        <div class="ba-vs reveal" style="--d:.24s"><div class="a">→</div><div class="t">LİVERA İLE</div></div>
+        <div class="ba-card good reveal" style="--d:.32s">
+          <div class="bah"><div class="bi">🚀</div><b>Livera ile</b></div>
+          <div class="ba-item"><span class="m">✓</span> Her yorum otomatik siparişe dönüşür</div>
+          <div class="ba-item"><span class="m">✓</span> Sipariş anında Livasoft &amp; Nebim'e</div>
+          <div class="ba-item"><span class="m">✓</span> Sıfır elle giriş, sıfır hata</div>
+          <div class="ba-item"><span class="m">✓</span> Stok bitince otomatik kapanış</div>
+          <div class="ba-item"><span class="m">✓</span> Premium &amp; ceza kartı kontrolü</div>
+        </div>
+      </div>
+      <div class="ba-foot">
+        <div class="f reveal" style="--d:.42s"><b>Saatler→Saniye</b><span>sipariş işleme süresi</span></div>
+        <div class="f reveal" style="--d:.48s"><b>Sıfır</b><span>kaçan sipariş hedefi</span></div>
+        <div class="f reveal" style="--d:.54s"><b>%100</b><span>otomasyon</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 15 COMPARISON -->
+  <section class="slide" id="compare" data-title="Karşılaştırma">
+    <div class="wrap">
+      <div class="shead" style="text-align:center;margin:0 auto 32px">
+        <div class="eyebrow reveal" style="justify-content:center"><span class="num">15</span><span class="line"></span>LİVERA FARKI</div>
+        <h2 class="h-section reveal" style="--d:.05s">Neden <span class="grad">Livera?</span></h2>
+      </div>
+      <div class="cmp reveal" style="--d:.14s">
+        <div class="cmp-row head">
+          <div class="cmp-cell feat">Özellik</div>
+          <div class="cmp-cell">Manuel takip</div>
+          <div class="cmp-cell">Diğer çözümler</div>
+          <div class="cmp-cell cmp-livera"><b>Livera</b></div>
+        </div>
+        <div class="cmp-row">
+          <div class="cmp-cell feat">Otomatik sipariş yakalama</div>
+          <div class="cmp-cell"><span class="cmp-no cmp-mark" style="transition-delay:.1s">✕</span></div>
+          <div class="cmp-cell"><span class="cmp-part cmp-mark" style="transition-delay:.16s">kısmi</span></div>
+          <div class="cmp-cell cmp-livera"><span class="cmp-yes cmp-mark" style="transition-delay:.22s">✓</span></div>
+        </div>
+        <div class="cmp-row">
+          <div class="cmp-cell feat">5 kanaldan tek panel</div>
+          <div class="cmp-cell"><span class="cmp-no cmp-mark" style="transition-delay:.18s">✕</span></div>
+          <div class="cmp-cell"><span class="cmp-part cmp-mark" style="transition-delay:.24s">kısmi</span></div>
+          <div class="cmp-cell cmp-livera"><span class="cmp-yes cmp-mark" style="transition-delay:.30s">✓</span></div>
+        </div>
+        <div class="cmp-row">
+          <div class="cmp-cell feat">Livasoft &amp; Nebim entegrasyonu</div>
+          <div class="cmp-cell"><span class="cmp-no cmp-mark" style="transition-delay:.26s">✕</span></div>
+          <div class="cmp-cell"><span class="cmp-no cmp-mark" style="transition-delay:.32s">✕</span></div>
+          <div class="cmp-cell cmp-livera"><span class="cmp-yes cmp-mark" style="transition-delay:.38s">✓</span></div>
+        </div>
+        <div class="cmp-row">
+          <div class="cmp-cell feat">Canlı panel &amp; geri sayım</div>
+          <div class="cmp-cell"><span class="cmp-no cmp-mark" style="transition-delay:.34s">✕</span></div>
+          <div class="cmp-cell"><span class="cmp-part cmp-mark" style="transition-delay:.40s">kısmi</span></div>
+          <div class="cmp-cell cmp-livera"><span class="cmp-yes cmp-mark" style="transition-delay:.46s">✓</span></div>
+        </div>
+        <div class="cmp-row">
+          <div class="cmp-cell feat">Kampanya &amp; çekiliş motoru</div>
+          <div class="cmp-cell"><span class="cmp-no cmp-mark" style="transition-delay:.42s">✕</span></div>
+          <div class="cmp-cell"><span class="cmp-no cmp-mark" style="transition-delay:.48s">✕</span></div>
+          <div class="cmp-cell cmp-livera"><span class="cmp-yes cmp-mark" style="transition-delay:.54s">✓</span></div>
+        </div>
+        <div class="cmp-row">
+          <div class="cmp-cell feat">Müşteri &amp; ceza kartı doğrulama</div>
+          <div class="cmp-cell"><span class="cmp-no cmp-mark" style="transition-delay:.50s">✕</span></div>
+          <div class="cmp-cell"><span class="cmp-no cmp-mark" style="transition-delay:.56s">✕</span></div>
+          <div class="cmp-cell cmp-livera"><span class="cmp-yes cmp-mark" style="transition-delay:.62s">✓</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 16 CLOSING / CTA -->
+  <section class="slide" id="cta" data-title="Kapanış">
+    <div class="wrap">
+      <div class="eyebrow reveal" style="justify-content:center"><span class="num">16</span><span class="line"></span>HADİ BAŞLAYALIM</div>
+      <h2 class="h-hero reveal" style="--d:.05s">Hadi <span class="grad">canlıya</span> geçelim.</h2>
+      <p class="lead reveal" style="--d:.14s;margin:0 auto">Yorumlarınızı siparişe, izleyicilerinizi müşteriye çevirin. Livera ile canlı satış artık kaos değil, kontrol.</p>
+      <div class="cta-row reveal" style="--d:.22s">
+        <a class="btn btn-primary" href="#/1">Baştan izle <span aria-hidden="true">↺</span></a>
+        <a class="btn btn-ghost" href="mailto:satis@livasoft.com.tr">Demo iste</a>
+      </div>
+      <div class="cta-contact reveal" style="--d:.3s">
+        <span>📧 <a href="mailto:satis@livasoft.com.tr">satis@livasoft.com.tr</a></span>
+        <span>🌐 <a href="https://www.livasoft.com.tr" target="_blank" rel="noopener">livasoft.com.tr</a></span>
+        <span class="mono" style="color:var(--muted-2)">Livera · Canlı Yayın Ticareti Platformu</span>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+(function(){
+  "use strict";
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var deck = document.getElementById('deck');
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var total = slides.length;
+  document.getElementById('total').textContent = String(total).padStart(2,'0');
+  var isMobile = window.matchMedia('(max-width: 768px)').matches || window.matchMedia('(pointer: coarse)').matches;
+
+  /* ---- Dot nav ---- */
+  var dotsWrap = document.getElementById('dots');
+  slides.forEach(function(s,i){
+    var b = document.createElement('button');
+    b.setAttribute('aria-label', (s.dataset.title||('Slayt '+(i+1))));
+    b.addEventListener('click', function(){ scrollToIndex(i); });
+    dotsWrap.appendChild(b);
+  });
+  var dots = Array.prototype.slice.call(dotsWrap.children);
+
+  var navLock = false;
+  function lockNav(){ navLock = true; setTimeout(function(){ navLock = false; }, reduce ? 60 : 780); }
+  function scrollToIndex(i){
+    i = Math.max(0, Math.min(total-1, i));
+    lockNav();
+    slides[i].scrollIntoView({behavior: reduce ? 'auto' : 'smooth'});
+  }
+  /* advance exactly one slide per gesture */
+  function go(dir){
+    if(navLock) return;
+    var t = current + dir;
+    if(t < 0 || t >= total) return;
+    scrollToIndex(t);
+  }
+
+  var current = 0;
+  function setActive(i){
+    if(i===current) { updateChrome(i); return; }
+    current = i;
+    updateChrome(i);
+  }
+  function updateChrome(i){
+    dots.forEach(function(d,di){ d.classList.toggle('active', di===i); });
+    document.getElementById('cur').textContent = String(i+1).padStart(2,'0');
+    document.getElementById('progress').style.width = ((i)/(total-1)*100)+'%';
+    if(location.hash !== '#/'+(i+1)) history.replaceState(null,'','#/'+(i+1));
+    document.getElementById('scrollhint').style.opacity = i===0 ? '1' : '0';
+  }
+
+  /* ---- IntersectionObserver: active slide + reveals + per-slide FX ---- */
+  var activeRatio = isMobile ? 0.18 : 0.55;
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      var idx = slides.indexOf(e.target);
+      if(e.isIntersecting && e.intersectionRatio>=activeRatio){
+        e.target.classList.add('in-view');
+        if(!isMobile) setActive(idx);   // desktop: snap-driven active state
+        triggerSlide(e.target);
+      }
+      if(!e.isIntersecting && e.intersectionRatio<0.08){
+        if(e.target.id==='dashboard') stopDash();
+        if(e.target.id==='raffle') stopRaffle();
+        if(e.target.id==='pattern') stopPattern();
+        if(e.target.id==='channels') stopConvergence();
+        if(e.target.id==='whatsapp') stopWhatsApp();
+        if(e.target.id==='report') stopReport();
+      }
+    });
+  }, {threshold:[0,0.08,activeRatio,0.9], root: isMobile ? null : deck});
+  slides.forEach(function(s){ io.observe(s); });
+
+  /* Mobile: progress bar follows natural page scroll */
+  if(isMobile){
+    var pbar = document.getElementById('progress');
+    window.addEventListener('scroll', function(){
+      var h = document.documentElement.scrollHeight - window.innerHeight;
+      pbar.style.width = (h>0 ? Math.min(100, window.scrollY/h*100) : 0)+'%';
+    }, {passive:true});
+  }
+
+  var fired = {};
+  function triggerSlide(s){
+    if(s.id==='flow') litPipe(s);
+    if(s.id==='stats' && !fired.stats){ fired.stats=true; countUp(s); }
+    if(s.id==='dashboard') startDash();
+    if(s.id==='raffle') startRaffle();
+    if(s.id==='pattern') startPattern();
+    if(s.id==='channels') startConvergence();
+    if(s.id==='whatsapp') startWhatsApp();
+    if(s.id==='report') startReport(s);
+  }
+
+  /* ---- Pipeline light-up ---- */
+  function litPipe(s){
+    var pipe = s.querySelector('#pipe');
+    if(pipe.dataset.lit) return; pipe.dataset.lit='1';
+    var nodes = Array.prototype.slice.call(pipe.querySelectorAll('.pnode'));
+    pipe.classList.add('lit');
+    nodes.forEach(function(n,i){
+      setTimeout(function(){
+        n.querySelector('.pnode-inner').classList.add('on');
+      }, reduce ? 0 : 220*i + 200);
+    });
+  }
+
+  /* ---- Count-up ---- */
+  function countUp(s){
+    var els = s.querySelectorAll('[data-count]');
+    els.forEach(function(el){
+      var target = parseFloat(el.dataset.count);
+      var pre = el.dataset.pre||'', suf = el.dataset.suf||'', fmt = el.dataset.fmt;
+      var dur = reduce ? 0 : 1500, start=null;
+      function frame(t){
+        if(!start) start=t;
+        var p = Math.min((t-start)/dur,1);
+        var eased = 1-Math.pow(1-p,3);
+        var val = Math.round(target*eased);
+        var out = fmt ? val.toLocaleString('tr-TR') : val;
+        el.innerHTML = pre+out+'<span class="suf">'+suf+'</span>';
+        if(p<1) requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    });
+  }
+
+  /* ====== HERO live feed (signature) ====== */
+  var heroComments = [
+    {u:'ayşe_k', c:'aldım 2 🔥', q:'2 ad', col:'#FF2D7E'},
+    {u:'mehmet.t', c:'hepsini al!', q:'TÜMÜ', col:'#22D3EE'},
+    {u:'zeynep', c:'aldım 3 mavi-M', q:'3 · mavi-M', col:'#A855F7'},
+    {u:'burak_y', c:'1 tane bana', q:'1 ad', col:'#25D366'},
+    {u:'elif', c:'mezat 450', q:'₺450', col:'#FFC24B'},
+    {u:'canan.d', c:'aldım 5', q:'5 ad', col:'#FF2D7E'},
+    {u:'murat', c:'2 adet siyah-L', q:'2 · siyah-L', col:'#22D3EE'},
+    {u:'derya_k', c:'bi tane daha', q:'+1 ad', col:'#A855F7'}
+  ];
+  var heroFeed = document.getElementById('heroFeed');
+  var hi = 0;
+  function heroTick(){
+    if(!heroFeed) return;
+    var d = heroComments[hi % heroComments.length]; hi++;
+    var row = document.createElement('div');
+    row.className='row';
+    row.innerHTML =
+      '<span class="av" style="background:'+d.col+'">'+d.u.charAt(0).toUpperCase()+'</span>'+
+      '<span class="txt"><b>@'+d.u+'</b> '+d.c+'</span>'+
+      '<span class="arrow">→</span>'+
+      '<span class="chip">✓ <b>'+d.q+'</b></span>';
+    heroFeed.appendChild(row);
+    var rows = heroFeed.querySelectorAll('.row');
+    if(rows.length>7) rows[0].remove();
+  }
+  if(!reduce){ for(var k=0;k<6;k++) heroTick(); setInterval(heroTick, 1600); }
+  else { for(var k2=0;k2<6;k2++) heroTick(); }
+
+  /* ====== Problem chaos comments ====== */
+  var chaos = document.getElementById('chaos');
+  var chaosTexts = ['aldım 2','hepsini al','3 mavi','bana 1','mezat 450','5 adet','siyah-L 2','+1 daha','aldim 4','bende 2 olsun','kırmızı M','tümünü al','1 tane','aldım 6 🔥','varmı stok?'];
+  if(chaos && !reduce){
+    for(var ci=0; ci<14; ci++){
+      var sp = document.createElement('span');
+      sp.className='c-cmt';
+      sp.textContent = chaosTexts[ci%chaosTexts.length];
+      sp.style.left = (Math.random()*88+3)+'%';
+      sp.style.animationDuration = (Math.random()*5+6)+'s';
+      sp.style.animationDelay = (-Math.random()*8)+'s';
+      sp.style.fontSize = (Math.random()*4+11)+'px';
+      chaos.insertBefore(sp, chaos.firstChild);
+    }
+  }
+
+  /* ====== Dashboard simulation ====== */
+  var dashBidders = [
+    {n:'Ayşe K.',u:'@ayse_k',col:'#FF2D7E',ch:'IG'},
+    {n:'Mehmet T.',u:'@mehmet.t',col:'#22D3EE',ch:'WA'},
+    {n:'Zeynep A.',u:'@zeynep',col:'#A855F7',ch:'IG'},
+    {n:'Burak Y.',u:'@burak_y',col:'#25D366',ch:'WEB'},
+    {n:'Elif D.',u:'@elif',col:'#FFC24B',ch:'IG'},
+    {n:'Canan D.',u:'@canan.d',col:'#FF2D7E',ch:'WA'},
+    {n:'Murat S.',u:'@murat',col:'#22D3EE',ch:'IG'},
+    {n:'Derya K.',u:'@derya_k',col:'#A855F7',ch:'WEB'}
+  ];
+  var dashStream = document.getElementById('bidstream');
+  var dTimerEl = document.getElementById('dashTimer');
+  var dReqEl = document.getElementById('dReq'), dTotalEl=document.getElementById('dTotal'), dProgEl=document.getElementById('dProg');
+  var dashInt=null, dashTimerInt=null, dReq=0, dSeconds=90, dbi=0, started=false;
+
+  function addBid(){
+    if(!dashStream) return;
+    var b = dashBidders[dbi % dashBidders.length]; dbi++;
+    var qty = Math.floor(Math.random()*4)+1;
+    var win = Math.random()<0.12;
+    var row = document.createElement('div');
+    row.className='bidrow'+(win?' win':'');
+    row.innerHTML =
+      '<span class="av" style="background:'+b.col+'">'+b.n.charAt(0)+'</span>'+
+      '<span class="nm">'+(win?'★ ':'')+b.n+'<small>'+b.u+'</small></span>'+
+      '<span class="badge">'+b.ch+'</span>'+
+      '<span class="qty">'+qty+'</span>';
+    dashStream.insertBefore(row, dashStream.firstChild);
+    var rows = dashStream.querySelectorAll('.bidrow');
+    if(rows.length>6) rows[rows.length-1].remove();
+    dReq = Math.min(50, dReq+qty);
+    if(dReqEl) dReqEl.textContent = dReq;
+    if(dTotalEl) dTotalEl.textContent = dReq;
+    if(dProgEl) dProgEl.style.width = (dReq/50*100)+'%';
+    if(dReq>=50){ dReq=0; } // loop the demo
+  }
+  function tickTimer(){
+    dSeconds--; if(dSeconds<0) dSeconds=90;
+    var m = String(Math.floor(dSeconds/60)).padStart(2,'0');
+    var s = String(dSeconds%60).padStart(2,'0');
+    if(dTimerEl){ dTimerEl.textContent = m+':'+s; dTimerEl.classList.toggle('urgent', dSeconds<=15); }
+  }
+  function startDash(){
+    if(started) return; started=true;
+    addBid(); addBid(); addBid();
+    if(reduce) return;
+    dashInt = setInterval(addBid, 1700);
+    dashTimerInt = setInterval(tickTimer, 1000);
+  }
+  function stopDash(){
+    started=false;
+    if(dashInt) clearInterval(dashInt);
+    if(dashTimerInt) clearInterval(dashTimerInt);
+    dashInt=dashTimerInt=null;
+  }
+
+  /* ====== Raffle / Çekiliş simulation ====== */
+  var raffleNames = ['ayse_k','mehmet.t','zeynep','burak_y','elif','canan.d','murat','derya_k','seda.y','okan','pinar','tolga'];
+  var reel=document.getElementById('reel'), reelName=document.getElementById('reelName'),
+      reelSub=document.getElementById('reelSub'), reelLabel=document.getElementById('reelLabel'),
+      confetti=document.getElementById('confetti'), rafflePool=document.getElementById('rafflePool');
+  var rTimer=null, rRunning=false, rPoolIdx=0;
+  // build the participant pool chips
+  if(rafflePool){
+    raffleNames.slice(0,8).forEach(function(n){
+      var s=document.createElement('span'); s.textContent='@'+n; rafflePool.appendChild(s);
+    });
+  }
+  function poolChips(){ return rafflePool ? rafflePool.querySelectorAll('span') : []; }
+  function fireConfetti(){
+    if(!confetti) return;
+    var cols=['#FF2D7E','#A855F7','#22D3EE','#FFC24B','#25D366'];
+    for(var i=0;i<46;i++){
+      var p=document.createElement('i');
+      var dur=(Math.random()*0.8+1.0);
+      p.style.left=(Math.random()*100)+'%';
+      p.style.background=cols[i%cols.length];
+      p.style.setProperty('--cx',(Math.random()*200-100)+'px');
+      p.style.animationDuration=dur+'s';
+      p.style.animationDelay=(Math.random()*0.15)+'s';
+      p.style.height=(Math.random()*8+8)+'px';
+      confetti.appendChild(p);
+    }
+    setTimeout(function(){ if(confetti) confetti.innerHTML=''; }, 2200);
+  }
+  function drawOnce(){
+    if(!reel) return;
+    reel.classList.remove('won'); reel.classList.add('spinning');
+    if(reelLabel) reelLabel.textContent='ÇEKİLİŞ ÇEKİLİYOR…';
+    if(reelSub) reelSub.textContent='katılımcılar karıştırılıyor';
+    var chips=poolChips();
+    if(reduce){ land(); return; }
+    var i=0, delay=55;
+    (function step(){
+      reelName.textContent='@'+raffleNames[i%raffleNames.length];
+      if(chips.length){ chips.forEach(function(c){c.classList.remove('hot');}); var hc=chips[i%chips.length]; if(hc) hc.classList.add('hot'); }
+      i++; delay*=1.10;
+      if(delay<300){ rTimer=setTimeout(step, delay); }
+      else { land(); }
+    })();
+  }
+  function land(){
+    var winner=raffleNames[(rPoolIdx++) % raffleNames.length];
+    reel.classList.remove('spinning'); reel.classList.add('won');
+    reelName.textContent='@'+winner;
+    if(reelLabel) reelLabel.textContent='★ KAZANAN';
+    if(reelSub) reelSub.textContent='özel fiyat & hediye uygulandı ✓';
+    var chips=poolChips(); if(chips.length){ chips.forEach(function(c){c.classList.remove('hot');}); }
+    fireConfetti();
+    if(!reduce){ rTimer=setTimeout(function(){ drawOnce(); }, 3800); }
+  }
+  function startRaffle(){
+    if(rRunning) return; rRunning=true;
+    drawOnce();
+  }
+  function stopRaffle(){
+    rRunning=false;
+    if(rTimer){ clearTimeout(rTimer); rTimer=null; }
+    if(confetti) confetti.innerHTML='';
+  }
+
+  /* ====== Pattern slide: live comment → order feed ====== */
+  var patFeed=document.getElementById('patFeed');
+  var patData=[
+    {u:'zeynep',c:'aldım 3 mavi-M',r:'3 · mavi-M',col:'#A855F7'},
+    {u:'burak_y',c:'2 tane siyah L',r:'2 · siyah-L',col:'#25D366'},
+    {u:'ayse_k',c:'hepsini al! 🔥',r:'TÜMÜ',col:'#FF2D7E'},
+    {u:'elif',c:'bana 1 kırmızı',r:'1 · kırmızı',col:'#22D3EE'},
+    {u:'mehmet.t',c:'aldım 5 adet',r:'5 adet',col:'#FFC24B'},
+    {u:'canan.d',c:'2 beyaz M olsun',r:'2 · beyaz-M',col:'#A855F7'},
+    {u:'murat',c:'bi tane daha',r:'+1 adet',col:'#22D3EE'},
+    {u:'derya_k',c:'3 tane lacivert',r:'3 · lacivert',col:'#25D366'}
+  ];
+  var pIdx=0, pTimer=null, pRunning=false;
+  function patTick(){
+    if(!patFeed) return;
+    var d=patData[pIdx % patData.length]; pIdx++;
+    var row=document.createElement('div');
+    row.className='ex-row';
+    row.innerHTML='<span class="av" style="background:'+d.col+'">'+d.u.charAt(0).toUpperCase()+'</span>'+
+      '<span class="ex-cmt"><b>@'+d.u+'</b> '+d.c+'</span><span class="arrow">→</span>';
+    patFeed.appendChild(row);
+    setTimeout(function(){           // resolve to an order chip a beat later
+      var chip=document.createElement('span');
+      chip.className='chip ex-chip-pop';
+      chip.innerHTML='✓ <b>'+d.r+'</b>';
+      row.appendChild(chip);
+    }, reduce?0:340);
+    var rows=patFeed.querySelectorAll('.ex-row');
+    if(rows.length>5) rows[0].remove();
+  }
+  function startPattern(){
+    if(pRunning||!patFeed) return; pRunning=true;
+    patFeed.innerHTML='';
+    patTick(); patTick(); patTick();
+    if(reduce) return;
+    pTimer=setInterval(patTick, 1750);
+  }
+  function stopPattern(){
+    pRunning=false;
+    if(pTimer){ clearInterval(pTimer); pTimer=null; }
+  }
+
+  /* ====== Channels convergence hub ====== */
+  var hub=document.getElementById('hub'), hubCore=document.getElementById('hubCore'), hubOut=document.getElementById('hubOut');
+  var chPos=[{x:16,y:17,c:'#ee2a7b'},{x:84,y:17,c:'#25d366'},{x:9,y:71,c:'#ff3b5c'},{x:91,y:71,c:'#ff4444'},{x:50,y:93,c:'#22d3ee'}];
+  var cvTimer=null, cvRunning=false, cvIdx=0, cvHits=0;
+  function emitDot(){
+    if(!hub) return;
+    var i=cvIdx % chPos.length; cvIdx++;
+    var p=chPos[i];
+    var chEl=hub.querySelector('.hub-ch[data-ch="'+i+'"]');
+    if(chEl){ chEl.classList.add('hot'); setTimeout(function(){chEl.classList.remove('hot');},300); }
+    var dot=document.createElement('div');
+    dot.className='hub-dot';
+    dot.style.color=p.c; dot.style.background=p.c;
+    dot.style.left=p.x+'%'; dot.style.top=p.y+'%';
+    dot.style.transition='left .85s var(--ease), top .85s var(--ease), opacity .85s';
+    hub.appendChild(dot);
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){
+      dot.style.left='50%'; dot.style.top='50%';
+    });});
+    setTimeout(function(){
+      dot.remove();
+      if(hubCore){ hubCore.classList.add('flash'); setTimeout(function(){hubCore.classList.remove('flash');},600); }
+      cvHits++;
+      if(cvHits%3===0 && hubOut){ hubOut.classList.remove('go'); void hubOut.offsetWidth; hubOut.classList.add('go'); }
+    }, 880);
+  }
+  function startConvergence(){
+    if(cvRunning||!hub) return; cvRunning=true;
+    if(reduce){ emitDot(); return; }
+    emitDot(); emitDot();
+    cvTimer=setInterval(emitDot, 700);
+  }
+  function stopConvergence(){
+    cvRunning=false;
+    if(cvTimer){ clearInterval(cvTimer); cvTimer=null; }
+    if(hub){ hub.querySelectorAll('.hub-dot').forEach(function(d){d.remove();}); }
+  }
+
+  /* ====== WhatsApp poll fill ====== */
+  var waRunning=false;
+  function startWhatsApp(){
+    if(waRunning) return; waRunning=true;
+    var opts=document.querySelectorAll('#whatsapp .poll-opt');
+    opts.forEach(function(o){
+      var pct=o.getAttribute('data-pct')||0;
+      var fill=o.querySelector('.fill');
+      if(fill){ fill.style.width='0%'; requestAnimationFrame(function(){ setTimeout(function(){ fill.style.width=pct+'%'; }, 120); }); }
+    });
+  }
+  function stopWhatsApp(){
+    waRunning=false;
+    document.querySelectorAll('#whatsapp .poll-opt .fill').forEach(function(f){ f.style.width='0%'; });
+  }
+
+  /* ====== Report bars + numbers ====== */
+  var repRunning=false;
+  function startReport(s){
+    if(repRunning) return; repRunning=true;
+    var bars=document.querySelectorAll('#repBars .bar i');
+    bars.forEach(function(b){
+      var h=b.getAttribute('data-h')||0;
+      b.style.height='0%'; requestAnimationFrame(function(){ setTimeout(function(){ b.style.height=h+'%'; }, 120); });
+    });
+    countUp(s);
+  }
+  function stopReport(){
+    repRunning=false;
+    document.querySelectorAll('#repBars .bar i').forEach(function(b){ b.style.height='0%'; });
+  }
+
+  /* ---- Keyboard navigation ---- */
+  window.addEventListener('keydown', function(e){
+    if(e.key==='ArrowDown'||e.key==='PageDown'||e.key===' '){ e.preventDefault(); go(1); }
+    else if(e.key==='ArrowUp'||e.key==='PageUp'){ e.preventDefault(); go(-1); }
+    else if(e.key==='Home'){ e.preventDefault(); scrollToIndex(0); }
+    else if(e.key==='End'){ e.preventDefault(); scrollToIndex(total-1); }
+  });
+
+  /* ---- Wheel/touch hijack: DESKTOP ONLY (mobile uses native scroll) ---- */
+  if(!isMobile){
+    /* Wheel: one slide per gesture (prevents skipping) */
+    deck.addEventListener('wheel', function(e){
+      e.preventDefault();                 // take over from native scroll-snap
+      if(navLock) return;                 // swallow momentum events
+      if(Math.abs(e.deltaY) < 8) return;  // ignore tiny trackpad jitter
+      go(e.deltaY > 0 ? 1 : -1);
+    }, {passive:false});
+
+    /* Trackpad/laptop touch: one slide per gesture */
+    var touchY = null;
+    deck.addEventListener('touchstart', function(e){ touchY = e.touches[0].clientY; }, {passive:true});
+    deck.addEventListener('touchmove', function(e){ if(touchY!==null) e.preventDefault(); }, {passive:false});
+    deck.addEventListener('touchend', function(e){
+      if(touchY===null) return;
+      var dy = touchY - e.changedTouches[0].clientY;
+      if(Math.abs(dy) > 45) go(dy > 0 ? 1 : -1);
+      touchY = null;
+    });
+  }
+
+  /* ---- Deep-link on load (#/n like the Livasoft deck) ---- */
+  function gotoHash(){
+    var m = /#\/(\d+)/.exec(location.hash);
+    if(m){ var i = parseInt(m[1],10)-1; if(i>=0&&i<total){ setTimeout(function(){ slides[i].scrollIntoView({behavior:'auto'}); }, 60); } }
+  }
+  window.addEventListener('hashchange', function(){
+    var m = /#\/(\d+)/.exec(location.hash);
+    if(m){ var i=parseInt(m[1],10)-1; if(i!==current) scrollToIndex(i); }
+  });
+  /* Capture initial deep-link target ONCE (updateChrome rewrites the hash) */
+  var startMatch = /#\/(\d+)/.exec(location.hash);
+  var startIdx = startMatch ? Math.max(0, Math.min(total-1, parseInt(startMatch[1],10)-1)) : 0;
+  gotoHash();
+  if(startIdx > 0){
+    var realign = function(){ slides[startIdx].scrollIntoView({behavior:'auto'}); };
+    if(document.fonts && document.fonts.ready) document.fonts.ready.then(realign); // reflow after fonts
+    window.addEventListener('load', realign);
+  }
+  updateChrome(startIdx);
+})();
+</script>
+</body>
+</html>
